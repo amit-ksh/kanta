@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { eventsUrl } from "@/lib/api";
+import { eventsUrl, getRun, isOffline, type RunOut } from "@/lib/api";
 import { traceSteps, type TraceStepData } from "@/lib/mock";
 
 type StepKey = TraceStepData["key"];
@@ -86,11 +86,20 @@ export function useRunEvents(runId: string | undefined, { allowSample = true } =
       }, 250);
     };
 
-    if (runId === "demo" && allowSample) {
-      sample();
-    } else {
+    const toStep = (event: StepEvent): RunStep => {
+      const step = traceSteps.find(({ key }) => key === event.step)!;
+      const engineLabel = event.engine ?? "";
+      const engine = engineLabel.startsWith("sie:") || engineLabel === "sie" ? "sie"
+        : engineLabel.startsWith("llm:") || engineLabel === "llm" ? "llm" : "code";
+      return {
+        n: step.n, key: step.key, engine, engineLabel, detail: event.error ?? "", latency: "",
+        latencyMs: event.latency_ms, model: event.model, output: event.output, status: event.status,
+        pending: event.status === "running",
+      };
+    };
+    const merge = (result: RunStep) => [...snapshot.steps.filter(({ key }) => key !== result.key), result].sort((a, b) => a.n.localeCompare(b.n));
+    const follow = () => {
       stream = new EventSource(eventsUrl(runId));
-      timeout = setTimeout(sample, 5000);
       stream.onmessage = ({ data }) => {
         let event: RunEvent | undefined;
         try {
@@ -99,35 +108,39 @@ export function useRunEvents(runId: string | undefined, { allowSample = true } =
           return;
         }
         if (!event) return;
-        clearTimeout(timeout);
         if (event.type === "run") {
           update({ source: "live", done: true, failed: event.status === "failed" });
           stream?.close();
           return;
         }
-        const step = traceSteps.find(({ key }) => key === event.step)!;
-        const engineLabel = event.engine ?? "";
-        const engine = engineLabel.startsWith("sie:") || engineLabel === "sie" ? "sie"
-          : engineLabel.startsWith("llm:") || engineLabel === "llm" ? "llm" : "code";
-        const result: RunStep = {
-          n: step.n, key: step.key, engine, engineLabel, detail: event.error ?? "", latency: "",
-          latencyMs: event.latency_ms, model: event.model, output: event.output, status: event.status,
-          pending: event.status === "running",
-        };
-        update({
-          source: "live",
-          steps: [...snapshot.steps.filter(({ key }) => key !== result.key), result].sort((a, b) => a.n.localeCompare(b.n)),
-        });
+        update({ source: "live", steps: merge(toStep(event)) });
       };
       stream.onerror = () => {
-        if (snapshot.source === "loading") sample();
-        else {
-          stream?.close();
-          update({ error: true, done: true });
-        }
+        stream?.close();
+        update({ error: true, done: true });
       };
+    };
+    const abort = new AbortController();
+    const load = (run: RunOut) => {
+      const steps = run.steps
+        .filter((s) => traceSteps.some(({ key }) => key === s.step))
+        .map((s) => toStep({ type: "step", step: s.step as StepKey, status: s.status as StepEvent["status"], engine: s.engine, model: s.model, latency_ms: s.latency_ms ?? undefined, output: s.output ?? undefined, error: s.error ?? undefined }))
+        .sort((a, b) => a.n.localeCompare(b.n));
+      update({ source: "live", steps, done: run.status !== "running", failed: run.status === "failed" });
+      if (run.status === "running") follow();
+    };
+
+    if (runId === "demo" && allowSample) {
+      sample();
+    } else {
+      getRun(runId, abort.signal).then(load, (e: unknown) => {
+        if (abort.signal.aborted) return;
+        if (isOffline(e)) sample(); // API truly unreachable
+        else update({ error: true, done: true, failed: false });
+      });
     }
     return () => {
+      abort.abort();
       stream?.close();
       clearTimeout(timeout);
       clearInterval(replay);

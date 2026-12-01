@@ -29,6 +29,10 @@ class EventBus:
         for q in list(self._subs[run_id]):
             q.put_nowait(SENTINEL)
 
+    def active(self, run_id: str) -> bool:
+        """True while this process is running the run (history seen, not finished)."""
+        return run_id in self._history and run_id not in self._done
+
     async def subscribe(self, run_id: str):
         """Yield history first, then live events until the run finishes."""
         q: asyncio.Queue = asyncio.Queue()

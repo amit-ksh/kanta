@@ -104,6 +104,9 @@ export function uploadPublicFile(token: string, file: File) {
 /** Attachment urls from the API are relative (/api/files/<id>). */
 export const absoluteUrl = (url: string) => (/^https?:/.test(url) ? url : `${API_URL}${url}`);
 
+export type RunStepOut = { step: string; status: string; engine?: string | null; model?: string | null; latency_ms?: number | null; output?: Record<string, unknown> | null; error?: string | null };
+export type RunOut = { run_id: string; bill_id?: string | null; bill_no?: string | null; status: "running" | "ok" | "failed"; started_at?: string | null; finished_at?: string | null; steps: RunStepOut[] };
+export const getRun = (runId: string, signal?: AbortSignal) => request<RunOut>(`/api/runs/${encodeURIComponent(runId)}`, { cache: "no-store", signal });
 export const eventsUrl = (runId: string) => `${API_URL}/api/runs/${encodeURIComponent(runId)}/events`;
 export const evidenceUrl = (id: string) => `${API_URL}/api/files/${encodeURIComponent(id)}`;
 
