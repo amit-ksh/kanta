@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSubmitApproval } from "@/hooks/use-bills";
 import type { AuditLine, BillDetail, EvidenceRef } from "@/lib/api";
+import { lineTitle } from "@/lib/line-title";
 import type { Bill, Verdict } from "@/lib/mock";
 import { ApproveDialog } from "./ApproveDialog";
 import { EvidenceViewer } from "./EvidenceViewer";
@@ -98,7 +99,8 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
   const actionReason = sample ? t("audit.sampleReadOnly") : editing ? t("audit.finishEdit")
     : !billReady ? t("audit.noCompletedLines") : bill.open_questions > 0 ? t("audit.resolveQuestions")
       : !pending && bill.status !== "AUDITED" ? t("audit.statusPreventsApproval") : undefined;
-  const charge = (item: AuditLine) => item.description || t(`audit.chargeType.${item.charge_type}`);
+  const charge = (item: AuditLine) => sample && item.description ? item.description
+    : lineTitle(item as Parameters<typeof lineTitle>[0], locale === "hi" ? "hi" : "en", (type) => t(`audit.chargeType.${type}`));
   const reason = (item: AuditLine) => sample && locale === "hi" ? sample.lines[item.line_no - 1]?.reasonHi ?? item.explanation : item.explanation;
 
   return (
@@ -184,6 +186,9 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
                   {" · "}{lastOverride(line.line_no)?.note}
                 </p>
               )}
+              {line.description && !sample && <p className="wrap-break-word text-xs text-muted-foreground">
+                <MetaLabel className="mr-2">{t("audit.rawDescription")}</MetaLabel><span className="font-mono">{line.description}</span>
+              </p>}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {line.matched_rate_line_code && <span>
                   <MetaLabel className="mr-2">{t("audit.matchedRate")}</MetaLabel><code>{line.matched_rate_line_code}</code>

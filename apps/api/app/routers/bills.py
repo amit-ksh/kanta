@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_session
 from app.enums import BillStatus, Direction, Verdict
+from app.line_title import line_titles
 from app.models import (
     Approval,
     Bill,
@@ -112,7 +113,13 @@ class BillMessage(BaseModel):
     guard_passed: bool
 
 
+class BillDetailLine(AuditLine):
+    title_en: str = ""
+    title_hi: str = ""
+
+
 class BillDetail(AuditResult):
+    lines: list[BillDetailLine] = Field(default_factory=list)
     id: str
     status: BillStatus
     documents: list[DocumentLink] = Field(default_factory=list)
@@ -191,8 +198,12 @@ def detail(session: Session, bill: Bill) -> BillDetail:
         ))
         for row in stored
     ]
+    titled = []
+    for line in result.lines:
+        title_en, title_hi = line_titles(line.charge_type, line.description, line.lr_no)
+        titled.append(BillDetailLine(**line.model_dump(), title_en=title_en, title_hi=title_hi))
     return BillDetail(
-        **result.model_dump(exclude={"documents", "messages"}), id=bill.id, status=bill.status,
+        **result.model_dump(exclude={"documents", "messages", "lines"}), lines=titled, id=bill.id, status=bill.status,
         documents=documents, extracted_fields=fields, overrides=overrides(session, bill),
         transcripts=transcripts(bill), messages=bill_messages(session, bill),
         public_url=public_url(bill.id),

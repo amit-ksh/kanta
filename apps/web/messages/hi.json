@@ -133,6 +133,7 @@
     },
     "extractedFields": "निकाली गई जानकारी",
     "matchedRate": "मिली हुई दर",
+    "rawDescription": "बिल में लिखा मूल पाठ",
     "matchedLr": "मिला हुआ एलआर",
     "editLine": "मद बदलें",
     "overrideNote": "बदलाव का कारण",
@@ -378,8 +379,8 @@
     "retry": "फिर कोशिश करें",
     "openQuestions": "{count, plural, one {# सवाल का जवाब चाहिए} other {# सवालों के जवाब चाहिए}}",
     "chargeType": {
-      "freight": "भाड़ा",
-      "detention": "डिटेंशन",
+      "freight": "माल भाड़ा",
+      "detention": "रुकने का शुल्क (डिटेंशन)",
       "extra_drop": "एक्स्ट्रा ड्रॉप",
       "loading": "लोडिंग",
       "toll": "टोल",

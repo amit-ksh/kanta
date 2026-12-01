@@ -272,8 +272,8 @@ def test_bill_views_expose_counts_overrides_transcripts_and_public_page(audit_db
         page = client.get(f"/api/public/bills/{token}").json()
         assert set(page) == {"bill_no", "transporter_name", "status", "reply_lang", "total_billed",
                              "total_payable", "open_questions", "lines"}
-        assert set(page["lines"][0]) == {"line_no", "charge_type", "description", "billed_amount",
-                                         "payable_amount", "verdict", "reason", "reason_en", "reason_hi"}
+        assert set(page["lines"][0]) == {"line_no", "charge_type", "description", "lr_no", "title_en",
+                                         "title_hi", "billed_amount", "payable_amount", "verdict", "reason", "reason_en", "reason_hi"}
         line = page["lines"][0]
         assert line["reason"] == line["reason_hi"] and "सही" in line["reason_hi"]
         assert "correct LR" in line["reason_en"]

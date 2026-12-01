@@ -8,6 +8,7 @@ import { VerdictChip } from "@/components/audit/VerdictChip";
 import { Button } from "@/components/ui/button";
 import { ApiError, getPublicBill, uploadPublicFile } from "@/lib/api";
 import { formatINR } from "@/lib/format";
+import { lineTitle } from "@/lib/line-title";
 import type { Verdict } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 
@@ -98,7 +99,7 @@ function Inner({ token, lang, query, choose }: {
           <div key={line.line_no} className={cn("border p-3", line.verdict === "ASK" && "border-ask border-l-[3px] bg-ask-bg")}>
             <VerdictChip verdict={line.verdict.toLowerCase() as Verdict} />
             <div className="mt-1.5 flex items-baseline justify-between gap-3 text-[14px]">
-              <span className="font-semibold">{line.description || t(`chargeType.${line.charge_type}`)}</span>
+              <span className="font-semibold">{lineTitle(line as Parameters<typeof lineTitle>[0], lang, (type) => t(`chargeType.${type}`))}</span>
               <span className="shrink-0 font-mono text-[13px]">{line.payable_amount == null ? "—" : formatINR(Number(line.payable_amount), true)}</span>
             </div>
             {line.payable_amount != null && Number(line.payable_amount) !== Number(line.billed_amount) && (

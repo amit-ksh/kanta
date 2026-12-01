@@ -133,6 +133,7 @@
     },
     "extractedFields": "Extracted fields",
     "matchedRate": "Matched rate",
+    "rawDescription": "Raw bill text",
     "matchedLr": "Matched LR",
     "editLine": "Edit line",
     "overrideNote": "Reason for override",

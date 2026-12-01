@@ -14,6 +14,7 @@ from app.config import settings
 from app.db import get_session
 from app.enums import BillStatus, Verdict
 from app.ingest import channel_for, receive
+from app.line_title import line_titles
 from app.models import Bill, BillLine, LineOverride
 from app.pipeline.steps.act import CHANNELS
 from app.pipeline.steps.reply import neutral_reason
@@ -34,6 +35,9 @@ class PublicLine(BaseModel):
     line_no: int
     charge_type: str
     description: str | None
+    lr_no: str | None = None
+    title_en: str
+    title_hi: str
     billed_amount: Decimal
     payable_amount: Decimal | None
     verdict: Verdict
@@ -71,8 +75,10 @@ def public_line(line: AuditLine, lang: Literal["en", "hi"]) -> PublicLine:
     reason_hi = line.reason_hi or (line.transporter_reason if lang == "hi" else "")
     reason_en = reason_en or neutral_reason(line.verdict, "en")
     reason_hi = reason_hi or neutral_reason(line.verdict, "hi")
+    title_en, title_hi = line_titles(line.charge_type, line.description, line.lr_no)
     return PublicLine(
         line_no=line.line_no, charge_type=line.charge_type, description=line.description,
+        lr_no=line.lr_no, title_en=title_en, title_hi=title_hi,
         billed_amount=line.billed_amount, payable_amount=line.payable_amount, verdict=line.verdict,
         reason=reason_hi if lang == "hi" else reason_en, reason_en=reason_en, reason_hi=reason_hi,
     )
