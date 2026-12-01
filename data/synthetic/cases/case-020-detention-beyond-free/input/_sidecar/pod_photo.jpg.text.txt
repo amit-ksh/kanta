@@ -1,0 +1,8 @@
+Western Axis Carriers
+PROOF 0F DELIVERY
+LR N0: 500039
+Truck: GJ27-FT 2119
+Gate In: 28/10/2026 18:30
+Unloaded: 29/10/2026 13:30
+Drops: 1
+Receivcd By: Stores / inward desk

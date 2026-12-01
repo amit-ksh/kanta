@@ -1,0 +1,9 @@
+Deccan Goods Express
+GSTIN: 27AABCD1806K1ZV
+Bill N0: DGX/2610/0737
+Bill Date: 2026-10-25
+Charge | Reference | Amount (INR)
+Freight | LR No: 500075 | Truck: MH46FT2137 | From: Mumbai | To: Vadodara | Vehicle Type: trailer | INR 35,500.00
+Subtotal: INR 35,500.00
+GST (5%): INR 1,775.00
+Total: INR 37,275.00

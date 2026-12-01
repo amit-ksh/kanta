@@ -1,0 +1,9 @@
+Shree Ram Roadlines
+GSTIN: 27ABCDE1234F1Z5
+Bill N0: SRR/2611/0744
+Bill Date: 2026-11-01
+Charge | Reference | Amount (INR)
+Freight | LR No: 500089 | Truck: GJ05FT2144 | From: Pune | To: Nashik | Vehicle Type: 32ft | INR 19,600.00
+Subtotal: INR 19,600.00
+GST (5%): INR 980.00
+Total: INR 20,580.00

@@ -1,0 +1,10 @@
+Deccan Goods Express
+GSTIN: 27AABCD1806K1ZV
+Bill N0: DGX/2611/0724
+Bill Date: 2026-11-06
+Charge | Reference | Amount (INR)
+Freight | LR No: 500049 | Truck: MH15FT2124 | From: Pune | To: Kolhapur | Vehicle Type: 20ft | INR 14,100.00
+Detention | LR No: 500049 | Truck: MH15FT2124 | From: Pune | To: Kolhapur | Vehicle Type: 20ft | INR 4,400.00
+Subtotal: INR 18,500.00
+GST (5%): INR 925.00
+Total: INR 19,425.00

@@ -1,0 +1,9 @@
+Western Axis Carriers
+GSTIN: 24AADCW1458H1ZN
+Bill N0: VAC/2610/0704
+Bill Date: 2026-10-17
+Charge | Reference | Amount (INR)
+Freight | Lane: Surat-Baroda | INR 11,900.00
+Subtotal: INR 11,900.00
+GST (5%): INR 595.00
+Total: INR 12,495.00

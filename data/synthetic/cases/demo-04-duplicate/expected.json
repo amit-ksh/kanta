@@ -1,0 +1,55 @@
+{
+  "case_id": "demo-04-duplicate",
+  "bill_no": "SRR/2611/0457",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/bill.xlsx",
+      "kind": "bill_excel",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "loading",
+      "description": null,
+      "lr_no": "458821",
+      "billed_amount": "1200.00",
+      "payable_amount": "0.00",
+      "verdict": "DISPUTE",
+      "rule_ids": [
+        "R-DUP-02"
+      ],
+      "matched_shipment_lr": "458821",
+      "matched_rate_line_code": "RATE-PNQ-NSK-32FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The same charge type for this LR appears in billed history.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "1200.00",
+  "total_payable": "0.00",
+  "open_questions": 0,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल SRR/2611/0457 की जाँच हो गई है। अभी कोई राशि मंज़ूरी के लिए नहीं भेजी गई है।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

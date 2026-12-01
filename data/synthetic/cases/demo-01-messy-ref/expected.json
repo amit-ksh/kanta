@@ -1,0 +1,57 @@
+{
+  "case_id": "demo-01-messy-ref",
+  "bill_no": "SRR/2611/0457",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/lr_photo.jpg",
+      "kind": "lr_photo",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": null,
+      "billed_amount": "18400.00",
+      "payable_amount": "18400.00",
+      "verdict": "APPROVE",
+      "rule_ids": [
+        "R-DUP-02",
+        "R-RATE-01",
+        "R-VEH-01"
+      ],
+      "matched_shipment_lr": "458821",
+      "matched_rate_line_code": "RATE-PNQ-NSK-32FT",
+      "match_score": 0.91,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The freight bill and LR use an abbreviated lane and a spaced truck number.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "18400.00",
+  "total_payable": "18400.00",
+  "open_questions": 0,
+  "needs_human_approval": true,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल SRR/2611/0457 की जाँच हो गई है। ₹18,400.00 मंज़ूरी के लिए भेजे गए हैं।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

@@ -1,0 +1,88 @@
+{
+  "case_id": "case-035-detention-within-free",
+  "bill_no": "VAC/2610/0734",
+  "transporter_name": "Western Axis Carriers",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "hi",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/pod_photo.jpg",
+      "kind": "pod_photo",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/voice_note.mp3",
+      "kind": "voice_note",
+      "lang": "hi",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": "500069",
+      "billed_amount": "31600.00",
+      "payable_amount": "31600.00",
+      "verdict": "APPROVE",
+      "rule_ids": [
+        "R-DUP-02",
+        "R-RATE-01",
+        "R-VEH-01"
+      ],
+      "matched_shipment_lr": "500069",
+      "matched_rate_line_code": "RATE-VAP-PNQ-TRAILER",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "Claimed detention conflicts with the POD timestamps inside free time.",
+      "evidence": []
+    },
+    {
+      "line_no": 2,
+      "charge_type": "detention",
+      "description": null,
+      "lr_no": "500069",
+      "billed_amount": "7800.00",
+      "payable_amount": "0.00",
+      "verdict": "HOLD",
+      "rule_ids": [
+        "R-DET-01"
+      ],
+      "matched_shipment_lr": "500069",
+      "matched_rate_line_code": "RATE-VAP-PNQ-TRAILER",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "Claimed detention conflicts with the POD timestamps inside free time.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "39400.00",
+  "total_payable": "31600.00",
+  "open_questions": 0,
+  "needs_human_approval": true,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल VAC/2610/0734 की जाँच हो गई है। ₹31,600.00 मंज़ूरी के लिए भेजे गए हैं।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

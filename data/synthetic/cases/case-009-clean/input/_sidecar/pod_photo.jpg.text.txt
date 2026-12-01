@@ -1,0 +1,8 @@
+Deccan Goods Express
+PROOF 0F DELIVERY
+LR N0: 500017
+Truck: GJ05-FT 2108
+Gate In: 17/10/2026 18:30
+Unloaded: 17/10/2026 23:30
+Drops: 1
+Receivcd By: Stores / inward desk

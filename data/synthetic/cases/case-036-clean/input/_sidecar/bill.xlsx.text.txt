@@ -1,0 +1,9 @@
+Western Axis Carriers
+GSTIN: 24AADCW1458H1ZN
+Bill No: VAC/2610/0735
+Bill Date: 2026-10-23
+Charge | Reference | Amount (INR)
+Freight | LR No: 500071 | Truck: MH46FT2135 | From: Vapi | To: Pune | Vehicle Type: trailer | INR 31,600.00
+Subtotal: INR 31,600.00
+GST (5%): INR 1,580.00
+Total: INR 33,180.00

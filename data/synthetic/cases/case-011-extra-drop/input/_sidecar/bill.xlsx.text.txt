@@ -1,0 +1,10 @@
+Deccan Goods Express
+GSTIN: 27AABCD1806K1ZV
+Bill No: DGX/2610/0710
+Bill Date: 2026-10-23
+Charge | Reference | Amount (INR)
+Freight | LR No: 500021 | Truck: GJ06FT2110 | From: Mumbai | To: Vadodara | Vehicle Type: trailer | INR 35,500.00
+Extra Drop | LR No: 500021 | Truck: GJ06FT2110 | From: Mumbai | To: Vadodara | Vehicle Type: trailer | INR 4,800.00
+Subtotal: INR 40,300.00
+GST (5%): INR 2,015.00
+Total: INR 42,315.00

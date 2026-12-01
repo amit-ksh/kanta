@@ -1,0 +1,10 @@
+Western Axis Carriers
+GSTIN: 24AADCW1458H1ZN
+Bill N0: VAC/2611/0719
+Bill Date: 2026-11-01
+Charge | Reference | Amount (INR)
+Freight | LR No: 500039 | Truck: GJ27FT2119 | From: Surat | To: Vadodara | Vehicle Type: 20ft | INR 11,900.00
+Detention | LR No: 500039 | Truck: GJ27FT2119 | From: Surat | To: Vadodara | Vehicle Type: 20ft | INR 4,400.00
+Subtotal: INR 16,300.00
+GST (5%): INR 815.00
+Total: INR 17,115.00

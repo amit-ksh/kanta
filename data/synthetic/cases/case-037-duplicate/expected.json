@@ -1,0 +1,55 @@
+{
+  "case_id": "case-037-duplicate",
+  "bill_no": "DGX/2610/0736",
+  "transporter_name": "Deccan Goods Express",
+  "reply_lang": "en",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": "500073",
+      "billed_amount": "35500.00",
+      "payable_amount": "0.00",
+      "verdict": "DISPUTE",
+      "rule_ids": [
+        "R-DUP-02"
+      ],
+      "matched_shipment_lr": "500073",
+      "matched_rate_line_code": "RATE-BOM-BDQ-TRAILER",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The same charge type for this LR appears in billed history.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "35500.00",
+  "total_payable": "0.00",
+  "open_questions": 0,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "en",
+      "body": "Bill DGX/2610/0736 was reviewed. No amount is ready for approval.",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

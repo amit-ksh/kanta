@@ -1,0 +1,9 @@
+Western Axis Carriers
+GSTIN: 24AADCW1458H1ZN
+Bill No: VAC/2610/0725
+Bill Date: 2026-10-13
+Charge | Reference | Amount (INR)
+Toll | Truck: GJ06 FT 2125 | INR 1,150.00
+Subtotal: INR 1,150.00
+GST (5%): INR 57.50
+Total: INR 1,207.50

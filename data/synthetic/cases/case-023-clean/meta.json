@@ -1,0 +1,15 @@
+{
+  "case_id": "case-023-clean",
+  "tags": [
+    "clean"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "pod_photo"
+  ],
+  "notes": "The contract and supporting records agree with the invoice."
+}

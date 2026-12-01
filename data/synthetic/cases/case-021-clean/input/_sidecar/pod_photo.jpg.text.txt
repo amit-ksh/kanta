@@ -1,0 +1,8 @@
+Western Axis Carriers
+PROOF 0F DELIVERY
+LR N0: 500041
+Truck: MH15-FT 2120
+Gate In: 29/10/2026 18:30
+Unloaded: 30/10/2026 02:30
+Drops: 1
+Receivcd By: Stores / inward desk

@@ -1,0 +1,9 @@
+Western Axis Carriers
+GSTIN: 24AADCW1458H1ZN
+Bill No: VAC/2611/0720
+Bill Date: 2026-11-02
+Charge | Reference | Amount (INR)
+Freight | LR No: 500041 | Truck: MH15FT2120 | From: Ahmedabad | To: Rajkot | Vehicle Type: 32ft | INR 17,800.00
+Subtotal: INR 17,800.00
+GST (5%): INR 890.00
+Total: INR 18,690.00

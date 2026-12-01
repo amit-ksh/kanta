@@ -1,0 +1,9 @@
+Western Axis Carriers
+PROOF 0F DELIVERY
+माल प्राप्ति प्रमाण
+LR N0: 500029
+Truck: GJ06-FT 2114
+Gate In: 23/10/2026 18:30
+Unloaded: 24/10/2026 04:30
+Drops: 1
+Receivcd By: Stores / inward desk

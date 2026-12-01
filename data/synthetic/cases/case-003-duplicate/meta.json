@@ -1,0 +1,16 @@
+{
+  "case_id": "case-003-duplicate",
+  "tags": [
+    "duplicate"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "voice_note"
+  ],
+  "notes": "The same charge type for this LR appears in billed history. The voice note is Hindi speech generated from the script in truth/."
+}

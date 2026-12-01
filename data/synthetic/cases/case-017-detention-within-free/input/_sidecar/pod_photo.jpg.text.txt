@@ -1,0 +1,8 @@
+Deccan Goods Express
+PROOF 0F DELIVERY
+LR N0: 500033
+Truck: MH46-FT 2116
+Gate In: 25/10/2026 18:30
+Unloaded: 26/10/2026 02:30
+Drops: 1
+Receivcd By: Stores / inward desk

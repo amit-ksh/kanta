@@ -1,0 +1,10 @@
+Deccan Goods Express
+GSTIN: 27AABCD1806K1ZV
+Bill N0: DGX/2611/0721
+Bill Date: 2026-11-03
+Charge | Reference | Amount (INR)
+Freight | LR No: 500043 | Truck: MH46FT2121 | From: Nagpur | To: Jalgaon | Vehicle Type: 32ft | INR 26,500.00
+Detention | LR No: 500043 | Truck: MH46FT2121 | From: Nagpur | To: Jalgaon | Vehicle Type: 32ft | INR 6,800.00
+Subtotal: INR 33,300.00
+GST (5%): INR 1,665.00
+Total: INR 34,965.00

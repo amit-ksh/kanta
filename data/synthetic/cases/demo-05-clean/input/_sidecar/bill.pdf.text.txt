@@ -1,0 +1,10 @@
+Shree Ram Roadlines
+GSTIN: 27ABCDE1234F1Z5
+Bill N0: SRR/2611/0457
+Bill Date: 2026-11-29
+Charge | Reference | Amount (INR)
+Freight | LR No: 458821 | Truck: MH12AB1234 | From: Pune | To: Nashik | Vehicle Type: 32ft | INR 18,400.00
+Extra Drop | LR No: 458821 | Truck: MH12AB1234 | From: Pune | To: Nashik | Vehicle Type: 32ft | INR 1,500.00
+Subtotal: INR 19,900.00
+GST (5%): INR 995.00
+Total: INR 20,895.00

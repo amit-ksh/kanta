@@ -1,0 +1,55 @@
+{
+  "case_id": "case-032-duplicate",
+  "bill_no": "SRR/2610/0731",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "en",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "loading",
+      "description": null,
+      "lr_no": "500063",
+      "billed_amount": "1150.00",
+      "payable_amount": "0.00",
+      "verdict": "DISPUTE",
+      "rule_ids": [
+        "R-DUP-02"
+      ],
+      "matched_shipment_lr": "500063",
+      "matched_rate_line_code": "RATE-PNQ-NSK-20FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The same charge type for this LR appears in billed history.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "1150.00",
+  "total_payable": "0.00",
+  "open_questions": 0,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "en",
+      "body": "Bill SRR/2610/0731 was reviewed. No amount is ready for approval.",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

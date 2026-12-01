@@ -1,0 +1,9 @@
+Western Axis Carriers
+L0RRY RECEIPT
+माल रसीद
+LR N0: [illegible]
+Truck: [illegible]
+Lane: Surat-Baroda 20ft
+Vehicle Type: 20ft
+Dispatch Date: 13/10/2026 08:00
+Weightkg: 9100

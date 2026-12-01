@@ -1,0 +1,8 @@
+Shree Ram Roadlines
+L0RRY RECEIPT
+LR N0: 458821
+Truck: MH12-AB 1234
+Lane: Pune-Nsk 32ft
+Vehicle Type: 32ft
+Dispatch Date: 26/11/2026 08:00
+Weightkg: 7450

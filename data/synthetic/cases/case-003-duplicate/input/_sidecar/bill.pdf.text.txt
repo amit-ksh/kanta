@@ -1,0 +1,9 @@
+Deccan Goods Express
+GSTIN: 27AABCD1806K1ZV
+Bill N0: DGX/2610/0702
+Bill Date: 2026-10-15
+Charge | Reference | Amount (INR)
+Loading | LR No: 500005 | Truck: MH46FT2102 | From: Nashik | To: Chhatrapati Sambhajinagar | Vehicle Type: 20ft | INR 1,500.00
+Subtotal: INR 1,500.00
+GST (5%): INR 75.00
+Total: INR 1,575.00

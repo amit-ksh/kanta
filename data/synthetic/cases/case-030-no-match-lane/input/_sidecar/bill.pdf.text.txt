@@ -1,0 +1,9 @@
+Shree Ram Roadlines
+GSTIN: 27ABCDE1234F1Z5
+Bill N0: SRR/2610/0729
+Bill Date: 2026-10-17
+Charge | Reference | Amount (INR)
+Freight | From: Kochi | To: Madurai | Vehicle Type: 32ft | INR 11,750.00
+Subtotal: INR 11,750.00
+GST (5%): INR 587.50
+Total: INR 12,337.50

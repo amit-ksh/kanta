@@ -1,0 +1,61 @@
+{
+  "case_id": "case-003-duplicate",
+  "bill_no": "DGX/2610/0702",
+  "transporter_name": "Deccan Goods Express",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "hi",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/voice_note.mp3",
+      "kind": "voice_note",
+      "lang": "hi",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "loading",
+      "description": null,
+      "lr_no": "500005",
+      "billed_amount": "1500.00",
+      "payable_amount": "0.00",
+      "verdict": "DISPUTE",
+      "rule_ids": [
+        "R-DUP-02"
+      ],
+      "matched_shipment_lr": "500005",
+      "matched_rate_line_code": "RATE-NSK-IXU-20FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The same charge type for this LR appears in billed history.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "1500.00",
+  "total_payable": "0.00",
+  "open_questions": 0,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल DGX/2610/0702 की जाँच हो गई है। अभी कोई राशि मंज़ूरी के लिए नहीं भेजी गई है।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

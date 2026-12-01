@@ -1,0 +1,15 @@
+{
+  "case_id": "demo-04-duplicate",
+  "tags": [
+    "duplicate",
+    "demo"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_pdf",
+    "bill_excel"
+  ],
+  "notes": "The same charge type for this LR appears in billed history."
+}

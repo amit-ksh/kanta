@@ -1,0 +1,16 @@
+{
+  "case_id": "case-006-clean",
+  "tags": [
+    "clean"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_excel",
+    "chat_text",
+    "voice_note"
+  ],
+  "notes": "The contract and supporting records agree with the invoice. The voice note is Hindi speech generated from the script in truth/."
+}

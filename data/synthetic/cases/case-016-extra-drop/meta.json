@@ -1,0 +1,15 @@
+{
+  "case_id": "case-016-extra-drop",
+  "tags": [
+    "extra_drop"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_excel",
+    "chat_text",
+    "pod_photo"
+  ],
+  "notes": "The invoice claims two additional drops. The POD supports one."
+}

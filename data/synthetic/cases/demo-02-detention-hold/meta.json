@@ -1,0 +1,18 @@
+{
+  "case_id": "demo-02-detention-hold",
+  "tags": [
+    "detention_within_free",
+    "rule_hold",
+    "demo"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_pdf",
+    "pod_photo",
+    "voice_note"
+  ],
+  "notes": "Claimed detention conflicts with the POD timestamps inside free time. The voice note is Hindi speech generated from the script in truth/."
+}

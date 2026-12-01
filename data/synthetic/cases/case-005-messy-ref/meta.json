@@ -1,0 +1,16 @@
+{
+  "case_id": "case-005-messy-ref",
+  "tags": [
+    "messy_ref"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "lr_photo"
+  ],
+  "notes": "The freight bill and LR use an abbreviated lane and a spaced truck number. Simulated OCR drops the photographed identifiers, so offline only the rate matches."
+}

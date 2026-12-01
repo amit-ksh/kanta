@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+/* Design tokens — source of truth: /design/theme.css */
+:root {
+  /* ---- Brand palette (raw) ---- */
+  --signal-50:  #FFF1EC;
+  --signal-100: #FFDCCF;
+  --signal-500: #F04A1A;   /* SIGNAL ORANGE — primary action, brand, active */
+  --signal-600: #D93D10;   /* hover */
+  --signal-700: #B5310B;   /* pressed / text on light */
+  --ink-950: #0B0B0B;      /* near-black sections */
+  --ink-900: #151515;      /* charcoal panels */
+  --ink-800: #222222;
+  --ink-700: #2E2E2E;
+  --steel-600: #5C5C5C;
+  --steel-500: #7A7A7A;
+  --steel-300: #C9C9C9;
+  --steel-200: #E3E3E3;
+  --steel-100: #EFEFEF;    /* card fill (like the stat tiles) */
+  --steel-50:  #F7F7F7;
+  --paper: #FFFFFF;
+
+  /* ---- shadcn semantic tokens (light) ---- */
+  --background: var(--paper);
+  --foreground: var(--ink-950);
+  --card: var(--steel-100);
+  --card-foreground: var(--ink-950);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink-950);
+  --primary: var(--signal-500);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--ink-950);
+  --secondary-foreground: #FFFFFF;
+  --muted: var(--steel-50);
+  --muted-foreground: var(--steel-600);
+  --accent: var(--steel-100);
+  --accent-foreground: var(--ink-950);
+  --destructive: #C81E1E;
+  --destructive-foreground: #FFFFFF;
+  --border: var(--steel-200);
+  --input: var(--steel-300);
+  --ring: var(--signal-500);
+  --radius: 0px;           /* SHARP. Containers have corners, not curves. */
+
+  --chart-1: var(--signal-500);
+  --chart-2: var(--ink-950);
+  --chart-3: var(--steel-500);
+  --chart-4: #1F7A4D;
+  --chart-5: #C99A06;
+
+  --sidebar: var(--ink-950);
+  --sidebar-foreground: #EDEDED;
+  --sidebar-primary: var(--signal-500);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--ink-800);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: var(--ink-700);
+  --sidebar-ring: var(--signal-500);
+
+  /* ---- Product tokens: audit verdicts ----
+     Never rely on colour alone: every verdict = colour + icon + label. */
+  --verdict-approve: #1F7A4D;   --verdict-approve-bg: #E6F4EC;
+  --verdict-reduce:  #9A7300;   --verdict-reduce-bg:  #FFF6D6;   /* yellow-amber, kept away from signal orange */
+  --verdict-dispute: #C81E1E;   --verdict-dispute-bg: #FDE8E8;
+  --verdict-hold:    #4A4A4A;   --verdict-hold-bg:    #ECECEC;
+  --verdict-ask:     #1E5BB8;   --verdict-ask-bg:     #E7EFFC;
+
+  /* Confidence bands (must match backend thresholds) */
+  --conf-high: #1F7A4D;   /* >= 0.85 auto-match */
+  --conf-mid:  #C99A06;   /* 0.60–0.85 ask */
+  --conf-low:  #C81E1E;   /* < 0.60 no match */
+
+  /* Evidence highlight overlay (boxes on photos / PDF lines) */
+  --evidence-stroke: var(--signal-500);
+  --evidence-fill: rgb(240 74 26 / 0.12);
+
+  /* WhatsApp-like bubbles (simulator + transporter view) */
+  --wa-in: #FFFFFF;
+  --wa-out: #E2F7CB;
+  --wa-canvas: #EFEAE2;
+
+  /* ---- Typography ---- */
+
+  /* Type scale (rem @16px) */
+  --text-mega: clamp(3.5rem, 11vw, 9rem);  /* marketing hero only */
+  --text-d1: clamp(2.25rem, 5vw, 3.5rem);  /* page titles on landing / empty states */
+  --text-d2: 2rem;                         /* section titles "OUR SERVICES" */
+  --text-d3: 1.5rem;                       /* console page titles */
+  --text-kpi: 2.75rem;                     /* stat tiles: 120+, 98.5% */
+  --text-lg: 1.125rem;
+  --text-base: 0.9375rem;                  /* 15px — dense console body */
+  --text-sm: 0.8125rem;
+  --text-xs: 0.6875rem;                    /* meta labels, uppercase */
+
+  /* ---- Spacing / layout ---- */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px; --space-24: 96px;
+  --hairline: 1px solid var(--border);
+  --rule-strong: 2px solid var(--foreground);
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms;
+
+  /* ---- Elevation: almost none. Depth comes from fills, not shadows. ---- */
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.dark {
+  --background: var(--ink-950);
+  --foreground: #F2F2F2;
+  --card: var(--ink-900);
+  --card-foreground: #F2F2F2;
+  --popover: var(--ink-900);
+  --popover-foreground: #F2F2F2;
+  --primary: var(--signal-500);
+  --primary-foreground: #FFFFFF;
+  --secondary: #F2F2F2;
+  --secondary-foreground: var(--ink-950);
+  --muted: var(--ink-900);
+  --muted-foreground: #9A9A9A;
+  --accent: var(--ink-800);
+  --accent-foreground: #FFFFFF;
+  --destructive: #EF4444;
+  --border: var(--ink-700);
+  --input: var(--ink-700);
+  --ring: var(--signal-500);
+
+  --verdict-approve: #4ADE80;   --verdict-approve-bg: rgb(74 222 128 / 0.12);
+  --verdict-reduce:  #FACC15;   --verdict-reduce-bg:  rgb(250 204 21 / 0.12);
+  --verdict-dispute: #F87171;   --verdict-dispute-bg: rgb(248 113 113 / 0.12);
+  --verdict-hold:    #BDBDBD;   --verdict-hold-bg:    rgb(189 189 189 / 0.12);
+  --verdict-ask:     #7FB0FF;   --verdict-ask-bg:     rgb(127 176 255 / 0.12);
+  --conf-high: #4ADE80; --conf-mid: #FACC15; --conf-low: #F87171;
+  --wa-in: #1F2C34; --wa-out: #005C4B; --wa-canvas: #0B141A;
+}
+
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-signal: var(--signal-500);
+  --color-signal-600: var(--signal-600);
+  --color-ink: var(--ink-950);
+  --color-ink-900: var(--ink-900);
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-steel-50: var(--steel-50);
+  --color-steel-100: var(--steel-100);
+  --color-steel-200: var(--steel-200);
+  --color-steel-300: var(--steel-300);
+  --color-steel-600: var(--steel-600);
+  --color-approve: var(--verdict-approve);   --color-approve-bg: var(--verdict-approve-bg);
+  --color-reduce: var(--verdict-reduce);     --color-reduce-bg: var(--verdict-reduce-bg);
+  --color-dispute: var(--verdict-dispute);   --color-dispute-bg: var(--verdict-dispute-bg);
+  --color-hold: var(--verdict-hold);         --color-hold-bg: var(--verdict-hold-bg);
+  --color-ask: var(--verdict-ask);           --color-ask-bg: var(--verdict-ask-bg);
+  --color-conf-high: var(--conf-high);
+  --color-conf-mid: var(--conf-mid);
+  --color-conf-low: var(--conf-low);
+  --color-wa-in: var(--wa-in);
+  --color-wa-out: var(--wa-out);
+  --color-wa-canvas: var(--wa-canvas);
+  --font-display: var(--font-display-next), var(--font-deva-next), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter), "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: var(--font-mono-next), ui-monospace, monospace;
+  --font-deva: var(--font-deva-next), "Inter", sans-serif;
+  --radius-sm: 0px; --radius-md: 0px; --radius-lg: 0px; --radius-xl: 0px;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; border-radius: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), "Noto Sans Devanagari", system-ui, sans-serif;
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+  /* Hindi renders in Noto Sans Devanagari, never the display font */
+  .deva { font-family: var(--font-deva-next), "Inter", sans-serif; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display-next), var(--font-deva-next), "Arial Narrow", sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+  }
+  /* Hindi inside display elements: Barlow has no Devanagari, so the stack falls to Noto Sans Devanagari */
+  .font-display:lang(hi), .deva .font-display { letter-spacing: 0; line-height: 1.15; text-transform: none; }
+  .meta-label {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted-foreground);
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

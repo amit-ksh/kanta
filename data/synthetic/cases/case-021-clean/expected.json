@@ -1,0 +1,63 @@
+{
+  "case_id": "case-021-clean",
+  "bill_no": "VAC/2611/0720",
+  "transporter_name": "Western Axis Carriers",
+  "reply_lang": "en",
+  "documents": [
+    {
+      "path": "input/bill.xlsx",
+      "kind": "bill_excel",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/pod_photo.jpg",
+      "kind": "pod_photo",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": "500041",
+      "billed_amount": "17800.00",
+      "payable_amount": "17800.00",
+      "verdict": "APPROVE",
+      "rule_ids": [
+        "R-DUP-02",
+        "R-RATE-01",
+        "R-VEH-01"
+      ],
+      "matched_shipment_lr": "500041",
+      "matched_rate_line_code": "RATE-AMD-RAJ-32FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The contract and supporting records agree with the invoice.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "17800.00",
+  "total_payable": "17800.00",
+  "open_questions": 0,
+  "needs_human_approval": true,
+  "messages": [
+    {
+      "lang": "en",
+      "body": "Bill VAC/2611/0720 was reviewed. INR 17,800.00 is pending approval.",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

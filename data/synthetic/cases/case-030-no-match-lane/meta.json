@@ -1,0 +1,16 @@
+{
+  "case_id": "case-030-no-match-lane",
+  "tags": [
+    "no_match_lane",
+    "ask"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text"
+  ],
+  "notes": "This lane has no master rate or shipment candidate and the bill lacks an LR and truck."
+}

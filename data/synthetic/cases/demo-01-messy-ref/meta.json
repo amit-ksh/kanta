@@ -1,0 +1,15 @@
+{
+  "case_id": "demo-01-messy-ref",
+  "tags": [
+    "messy_ref",
+    "demo"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_pdf",
+    "lr_photo"
+  ],
+  "notes": "The freight bill and LR use an abbreviated lane and a spaced truck number."
+}

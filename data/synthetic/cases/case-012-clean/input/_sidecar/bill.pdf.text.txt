@@ -1,0 +1,9 @@
+Shree Ram Roadlines
+GSTIN: 27ABCDE1234F1Z5
+Bill N0: SRR/2610/0711
+Bill Date: 2026-10-24
+Charge | Reference | Amount (INR)
+Freight | LR No: 500023 | Truck: MH15FT2111 | From: Mumbai | To: Surat | Vehicle Type: 32ft | INR 23,400.00
+Subtotal: INR 23,400.00
+GST (5%): INR 1,170.00
+Total: INR 24,570.00

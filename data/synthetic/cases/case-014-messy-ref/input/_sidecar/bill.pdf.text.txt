@@ -1,0 +1,9 @@
+Western Axis Carriers
+GSTIN: 24AADCW1458H1ZN
+Bill N0: VAC/2610/0713
+Bill Date: 2026-10-26
+Charge | Reference | Amount (INR)
+Freight | Lane: Vapi-Puna | INR 31,600.00
+Subtotal: INR 31,600.00
+GST (5%): INR 1,580.00
+Total: INR 33,180.00

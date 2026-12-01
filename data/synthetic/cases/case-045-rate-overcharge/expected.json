@@ -1,0 +1,61 @@
+{
+  "case_id": "case-045-rate-overcharge",
+  "bill_no": "SRR/2611/0744",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "hi",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/voice_note.mp3",
+      "kind": "voice_note",
+      "lang": "hi",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": "500089",
+      "billed_amount": "19600.00",
+      "payable_amount": "18400.00",
+      "verdict": "REDUCE",
+      "rule_ids": [
+        "R-RATE-01"
+      ],
+      "matched_shipment_lr": "500089",
+      "matched_rate_line_code": "RATE-PNQ-NSK-32FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The billed freight exceeds the exact contracted lane and vehicle rate.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "19600.00",
+  "total_payable": "18400.00",
+  "open_questions": 0,
+  "needs_human_approval": true,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल SRR/2611/0744 की जाँच हो गई है। ₹18,400.00 मंज़ूरी के लिए भेजे गए हैं।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

@@ -1,0 +1,29 @@
+[defaults]
+OFFLINE_MODE = "0"
+MATCH_RERANK = "1"
+DECIDE_ENGINE = "llm"
+LLM_DECIDE_MODEL = "sie:Qwen/Qwen3.8-27B-FP8"
+LLM_REPLY_MODEL = "sie:Qwen/Qwen3.8-27B-FP8"
+
+[runs.sie-default]
+
+[runs.sie-no-rerank]
+MATCH_RERANK = "0"
+
+[runs.decide-deepseek]
+LLM_DECIDE_MODEL = "sie:deepseek-ai/DeepSeek-V4.1-Flash-1017"
+
+[runs.decide-gemma]
+LLM_DECIDE_MODEL = "sie:google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec"
+
+[runs.decide-glm]
+LLM_DECIDE_MODEL = "sie:zai-org/GLM-5.3-Flash:relay"
+
+[runs.decide-gliner-decide]
+DECIDE_ENGINE = "gliner-decide"
+
+[runs.guard-qwen3guard]
+SIE_GUARD_MODEL = "Qwen/Qwen3Guard-Gen-4B"
+
+[runs.translate-hymt]
+SIE_TRANSLATE_MODEL = "tencent/Hy-MT2-1.8B"

@@ -1,0 +1,83 @@
+{
+  "case_id": "case-001-clean",
+  "bill_no": "SRR/2610/0700",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "en",
+  "documents": [
+    {
+      "path": "input/bill.xlsx",
+      "kind": "bill_excel",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/pod_photo.jpg",
+      "kind": "pod_photo",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": "500001",
+      "billed_amount": "13300.00",
+      "payable_amount": "13300.00",
+      "verdict": "APPROVE",
+      "rule_ids": [
+        "R-DUP-02",
+        "R-RATE-01",
+        "R-VEH-01"
+      ],
+      "matched_shipment_lr": "500001",
+      "matched_rate_line_code": "RATE-PNQ-NSK-20FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The contract and supporting records agree with the invoice.",
+      "evidence": []
+    },
+    {
+      "line_no": 2,
+      "charge_type": "extra_drop",
+      "description": null,
+      "lr_no": "500001",
+      "billed_amount": "1100.00",
+      "payable_amount": "1100.00",
+      "verdict": "APPROVE",
+      "rule_ids": [
+        "R-DUP-02",
+        "R-DRP-01"
+      ],
+      "matched_shipment_lr": "500001",
+      "matched_rate_line_code": "RATE-PNQ-NSK-20FT",
+      "match_score": 1.0,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The contract and supporting records agree with the invoice.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "14400.00",
+  "total_payable": "14400.00",
+  "open_questions": 0,
+  "needs_human_approval": true,
+  "messages": [
+    {
+      "lang": "en",
+      "body": "Bill SRR/2610/0700 was reviewed. INR 14,400.00 is pending approval.",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

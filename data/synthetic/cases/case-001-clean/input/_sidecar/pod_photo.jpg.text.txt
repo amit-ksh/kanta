@@ -1,0 +1,8 @@
+Shree Ram Roadlines
+PROOF 0F DELIVERY
+LR N0: 500001
+Truck: GJ05-FT 2100
+Gate In: 09/10/2026 18:30
+Unloaded: 10/10/2026 00:30
+Drops: 2
+Receivcd By: Stores / inward desk

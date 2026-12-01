@@ -1,0 +1,60 @@
+{
+  "case_id": "case-030-no-match-lane",
+  "bill_no": "SRR/2610/0729",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "hi",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": null,
+      "billed_amount": "11750.00",
+      "payable_amount": null,
+      "verdict": "ASK",
+      "rule_ids": [],
+      "matched_shipment_lr": null,
+      "matched_rate_line_code": null,
+      "match_score": 0.0,
+      "match_band": "low",
+      "match_candidates": [],
+      "explanation": "This lane has no master rate or shipment candidate and the bill lacks an LR and truck.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "11750.00",
+  "total_payable": "0.00",
+  "open_questions": 1,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल SRR/2610/0729 की जाँच हो गई है। अभी कोई राशि मंज़ूरी के लिए नहीं भेजी गई है।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    },
+    {
+      "lang": "hi",
+      "body": "कृपया बिल SRR/2610/0729 के इस खर्च का एलआर नंबर बताइए?",
+      "kind": "question",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

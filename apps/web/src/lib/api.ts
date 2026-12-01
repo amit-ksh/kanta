@@ -1,0 +1,60 @@
+import type { components, paths } from "@/lib/api-types";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+
+export type BillDetail = components["schemas"]["BillDetail"];
+export type BillListItem = components["schemas"]["BillListItem"];
+export type AuditLine = components["schemas"]["AuditLine"];
+export type EvidenceRef = components["schemas"]["EvidenceRef"];
+export type DocumentLink = components["schemas"]["DocumentLink"];
+
+type Bills = paths["/api/bills"]["get"]["responses"][200]["content"]["application/json"];
+type Approval = paths["/api/bills/{bill_id}/approve"]["post"]["requestBody"]["content"]["application/json"];
+type Override = paths["/api/bills/{bill_id}/lines/{line_no}"]["patch"]["requestBody"]["content"]["application/json"];
+type Conversation = paths["/api/simulator/conversations/{phone}"]["get"]["responses"][200]["content"]["application/json"];
+type SimulatorPost = paths["/api/simulator/messages"]["post"];
+type SimulatorBody = SimulatorPost["requestBody"]["content"]["multipart/form-data"];
+type Accepted = SimulatorPost["responses"][200]["content"]["application/json"];
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export const isOffline = (error: unknown) => error instanceof TypeError || (error instanceof ApiError && error.status >= 500);
+const billPath = (id: string) => `/api/bills/${encodeURIComponent(id)}`;
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, init);
+  if (!res.ok) {
+    const body: { detail?: unknown } | null = await res.json().catch(() => null);
+    throw new ApiError(res.status, typeof body?.detail === "string" ? body.detail : "");
+  }
+  return (await res.json()) as T;
+}
+
+export const listBills = (signal?: AbortSignal) => request<Bills>("/api/bills", { signal });
+export const getBill = (id: string, signal?: AbortSignal) => request<BillDetail>(billPath(id), { signal });
+export const submitApproval = (id: string) => request<BillDetail>(`${billPath(id)}/submit-approval`, { method: "POST" });
+export const approve = (id: string, body: Approval) => request<BillDetail>(`${billPath(id)}/approve`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
+export const overrideLine = (id: string, line: number, body: Override) =>
+  request<BillDetail>(`${billPath(id)}/lines/${line}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+
+export const getConversation = (phone: string, signal?: AbortSignal) =>
+  request<Conversation>(`/api/simulator/conversations/${encodeURIComponent(phone)}`, { signal });
+
+export function postMessage({ phone, text, file }: Omit<SimulatorBody, "file"> & { file?: File }) {
+  const body = new FormData();
+  body.set("phone", phone);
+  if (text) body.set("text", text);
+  if (file) body.set("file", file);
+  return request<Accepted>("/api/simulator/messages", { method: "POST", body });
+}
+
+export const eventsUrl = (runId: string) => `${API_URL}/api/runs/${encodeURIComponent(runId)}/events`;
+export const evidenceUrl = (id: string) => `${API_URL}/api/files/${encodeURIComponent(id)}`;

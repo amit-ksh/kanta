@@ -1,0 +1,15 @@
+{
+  "case_id": "case-020-detention-beyond-free",
+  "tags": [
+    "detention_beyond_free"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "pod_photo"
+  ],
+  "notes": "POD timestamps support one started day beyond free time. Two days were billed."
+}

@@ -1,0 +1,9 @@
+Shree Ram Roadlines
+GSTIN: 27ABCDE1234F1Z5
+Bill No: SRR/2611/0457
+Bill Date: 2026-11-29
+Charge | Reference | Amount (INR)
+Toll | Truck: MH 12 AB 1234 | INR 1,000.00
+Subtotal: INR 1,000.00
+GST (5%): INR 50.00
+Total: INR 1,050.00

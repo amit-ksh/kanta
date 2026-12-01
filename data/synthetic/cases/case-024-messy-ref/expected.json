@@ -1,0 +1,63 @@
+{
+  "case_id": "case-024-messy-ref",
+  "bill_no": "DGX/2611/0723",
+  "transporter_name": "Deccan Goods Express",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.pdf",
+      "kind": "bill_pdf",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "hi",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/lr_photo.jpg",
+      "kind": "lr_photo",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "freight",
+      "description": null,
+      "lr_no": null,
+      "billed_amount": "26500.00",
+      "payable_amount": "26500.00",
+      "verdict": "APPROVE",
+      "rule_ids": [
+        "R-DUP-02",
+        "R-RATE-01",
+        "R-VEH-01"
+      ],
+      "matched_shipment_lr": null,
+      "matched_rate_line_code": "RATE-NAG-JLG-32FT",
+      "match_score": 0.91,
+      "match_band": "high",
+      "match_candidates": [],
+      "explanation": "The freight bill and LR use an abbreviated lane and a spaced truck number.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "26500.00",
+  "total_payable": "26500.00",
+  "open_questions": 0,
+  "needs_human_approval": true,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल DGX/2611/0723 की जाँच हो गई है। ₹26,500.00 मंज़ूरी के लिए भेजे गए हैं।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

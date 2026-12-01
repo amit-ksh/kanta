@@ -1,0 +1,71 @@
+{
+  "case_id": "case-026-ambiguous-truck",
+  "bill_no": "VAC/2610/0725",
+  "transporter_name": "Western Axis Carriers",
+  "reply_lang": "en",
+  "documents": [
+    {
+      "path": "input/bill.xlsx",
+      "kind": "bill_excel",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "en",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "toll",
+      "description": null,
+      "lr_no": null,
+      "billed_amount": "1150.00",
+      "payable_amount": null,
+      "verdict": "ASK",
+      "rule_ids": [],
+      "matched_shipment_lr": null,
+      "matched_rate_line_code": null,
+      "match_score": 0.7,
+      "match_band": "mid",
+      "match_candidates": [
+        {
+          "id": "500051",
+          "label": "LR 500051",
+          "score": 0.7
+        },
+        {
+          "id": "500052",
+          "label": "LR 500052",
+          "score": 0.7
+        }
+      ],
+      "explanation": "The truck has two shipments in the billing week and the return toll has no LR.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "1150.00",
+  "total_payable": "0.00",
+  "open_questions": 1,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "en",
+      "body": "Bill VAC/2610/0725 was reviewed. No amount is ready for approval.",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    },
+    {
+      "lang": "en",
+      "body": "Which LR number supports this charge on bill VAC/2610/0725?",
+      "kind": "question",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

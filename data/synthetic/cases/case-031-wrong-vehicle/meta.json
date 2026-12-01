@@ -1,0 +1,14 @@
+{
+  "case_id": "case-031-wrong-vehicle",
+  "tags": [
+    "wrong_vehicle"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_excel",
+    "chat_text"
+  ],
+  "notes": "A 32ft rate was billed. The matched shipment used a 20ft truck."
+}

@@ -1,0 +1,71 @@
+{
+  "case_id": "demo-03-ask",
+  "bill_no": "SRR/2611/0457",
+  "transporter_name": "Shree Ram Roadlines",
+  "reply_lang": "hi",
+  "documents": [
+    {
+      "path": "input/bill.xlsx",
+      "kind": "bill_excel",
+      "lang": "en",
+      "confidence": 1.0
+    },
+    {
+      "path": "input/chat.txt",
+      "kind": "chat_text",
+      "lang": "mixed",
+      "confidence": 1.0
+    }
+  ],
+  "lines": [
+    {
+      "line_no": 1,
+      "charge_type": "toll",
+      "description": null,
+      "lr_no": null,
+      "billed_amount": "1000.00",
+      "payable_amount": null,
+      "verdict": "ASK",
+      "rule_ids": [],
+      "matched_shipment_lr": null,
+      "matched_rate_line_code": null,
+      "match_score": 0.7,
+      "match_band": "mid",
+      "match_candidates": [
+        {
+          "id": "458821",
+          "label": "LR 458821",
+          "score": 0.7
+        },
+        {
+          "id": "458904",
+          "label": "LR 458904",
+          "score": 0.7
+        }
+      ],
+      "explanation": "The truck has two shipments in the billing week and the return toll has no LR.",
+      "evidence": []
+    }
+  ],
+  "total_billed": "1000.00",
+  "total_payable": "0.00",
+  "open_questions": 1,
+  "needs_human_approval": false,
+  "messages": [
+    {
+      "lang": "hi",
+      "body": "बिल SRR/2611/0457 की जाँच हो गई है। अभी कोई राशि मंज़ूरी के लिए नहीं भेजी गई है।",
+      "kind": "summary",
+      "guard_passed": true,
+      "guard_reasons": []
+    },
+    {
+      "lang": "hi",
+      "body": "कृपया बिल SRR/2611/0457 के इस खर्च का एलआर नंबर बताइए?",
+      "kind": "question",
+      "guard_passed": true,
+      "guard_reasons": []
+    }
+  ],
+  "run_id": null
+}

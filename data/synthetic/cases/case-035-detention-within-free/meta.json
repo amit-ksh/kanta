@@ -1,0 +1,18 @@
+{
+  "case_id": "case-035-detention-within-free",
+  "tags": [
+    "detention_within_free",
+    "rule_hold"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "pod_photo",
+    "voice_note"
+  ],
+  "notes": "Claimed detention conflicts with the POD timestamps inside free time. The voice note is Hindi speech generated from the script in truth/."
+}

@@ -1,0 +1,16 @@
+{
+  "case_id": "case-045-rate-overcharge",
+  "tags": [
+    "rate_overcharge"
+  ],
+  "langs": [
+    "en",
+    "hi"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "voice_note"
+  ],
+  "notes": "The billed freight exceeds the exact contracted lane and vehicle rate. The voice note is Hindi speech generated from the script in truth/."
+}

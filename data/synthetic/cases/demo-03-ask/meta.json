@@ -1,0 +1,17 @@
+{
+  "case_id": "demo-03-ask",
+  "tags": [
+    "ambiguous_truck",
+    "ask",
+    "demo"
+  ],
+  "langs": [
+    "en",
+    "mixed"
+  ],
+  "formats": [
+    "bill_excel",
+    "chat_text"
+  ],
+  "notes": "The truck has two shipments in the billing week and the return toll has no LR."
+}

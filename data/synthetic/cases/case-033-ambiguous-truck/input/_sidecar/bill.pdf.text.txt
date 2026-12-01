@@ -1,0 +1,9 @@
+Deccan Goods Express
+GSTIN: 27AABCD1806K1ZV
+Bill N0: DGX/2610/0732
+Bill Date: 2026-10-20
+Charge | Reference | Amount (INR)
+Toll | Truck: GJ05 FT 2132 | INR 1,150.00
+Subtotal: INR 1,150.00
+GST (5%): INR 57.50
+Total: INR 1,207.50

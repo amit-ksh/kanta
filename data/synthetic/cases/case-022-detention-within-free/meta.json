@@ -1,0 +1,16 @@
+{
+  "case_id": "case-022-detention-within-free",
+  "tags": [
+    "detention_within_free",
+    "rule_hold"
+  ],
+  "langs": [
+    "en"
+  ],
+  "formats": [
+    "bill_pdf",
+    "chat_text",
+    "pod_photo"
+  ],
+  "notes": "Claimed detention conflicts with the POD timestamps inside free time."
+}
