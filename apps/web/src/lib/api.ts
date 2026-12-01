@@ -34,16 +34,36 @@ export class ApiError extends Error {
 export const isOffline = (error: unknown) => error instanceof TypeError || (error instanceof ApiError && error.status >= 500);
 const billPath = (id: string) => `/api/bills/${encodeURIComponent(id)}`;
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function fetchResponse(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, init);
   if (!res.ok) {
     const body: { detail?: unknown } | null = await res.json().catch(() => null);
     throw new ApiError(res.status, typeof body?.detail === "string" ? body.detail : "");
   }
-  return (await res.json()) as T;
+  return res;
 }
 
-export const listBills = (signal?: AbortSignal) => request<Bills>("/api/bills", { signal });
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await fetchResponse(path, init)).json() as Promise<T>;
+}
+
+export function listBills(signal?: AbortSignal, statuses?: BillListItem["status"][]) {
+  const params = new URLSearchParams();
+  statuses?.forEach((status) => params.append("status", status));
+  return request<Bills>(statuses?.length ? `/api/bills?${params}` : "/api/bills", { signal });
+}
+
+export async function exportApproved(approver: string) {
+  const response = await fetchResponse("/api/bills/export", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approver }),
+  });
+  const url = URL.createObjectURL(await response.blob());
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "payments.csv";
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 export const getBill = (id: string, signal?: AbortSignal) => request<BillDetail>(billPath(id), { signal });
 export const submitApproval = (id: string) => request<BillDetail>(`${billPath(id)}/submit-approval`, { method: "POST" });
 export const approve = (id: string, body: Approval) => request<BillDetail>(`${billPath(id)}/approve`, {

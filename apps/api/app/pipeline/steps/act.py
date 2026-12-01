@@ -1,9 +1,9 @@
 
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from app.channels import SimulatorChannel, WhatsAppCloudChannel
 from app.db import SessionLocal
@@ -42,9 +42,15 @@ def queue_message(session, bill: Bill, draft: AuditMessage, key: str) -> str | N
         "passed": draft.guard_passed, "kind": draft.kind, "reasons": list(draft.guard_reasons),
         "needs_review": draft.needs_review,
     }
-    old = session.scalar(select(Message).where(
+    matching = select(Message).where(
         Message.bill_id == bill.id, Message.direction == Direction.OUT, Message.body == draft.body,
-    ).order_by(Message.seq.desc()).limit(1))
+    )
+    if draft.kind == "question":
+        last_inbound = select(func.max(Message.seq)).where(
+            Message.bill_id == bill.id, Message.direction == Direction.IN,
+        ).scalar_subquery()
+        matching = matching.where(Message.seq > func.coalesce(last_inbound, 0))
+    old = session.scalar(matching.order_by(Message.seq.desc()).limit(1))
     if old:
         if old.status in {"blocked", "needs_review"} and not old.released_by:
             old.status, old.guard_result = status, guard_result
@@ -117,6 +123,8 @@ def run(ctx: dict) -> StepResult:
         bill.status = audit_status(bill.status, result.open_questions)
         bill.run_id = result.run_id
         bill.bill_no = result.bill_no
+        if bill_date := ctx.get("bill_date"):
+            bill.bill_date = date.fromisoformat(bill_date[:10])
         bill.transporter_id = ctx["transporter_id"]
         bill.audit_result = result.model_dump(mode="json")
         existing = {line.line_no: line for line in bill.lines}

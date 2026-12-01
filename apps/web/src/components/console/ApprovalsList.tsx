@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { BillListItem } from "@/lib/api";
 import { ApproveDialog } from "./ApproveDialog";
 
-export function ApprovalsList({ items, sample }: { items: BillListItem[]; sample: boolean }) {
+export function ApprovalsList({ items, sample = false }: { items: BillListItem[]; sample?: boolean }) {
   const t = useTranslations();
   const [target, setTarget] = useState<string | null>(null);
   return (
@@ -32,9 +32,15 @@ export function ApprovalsList({ items, sample }: { items: BillListItem[]; sample
             <Button asChild variant="outline" size="sm">
               <Link href={`/audits/${encodeURIComponent(bill.id)}`}>{t("approvals.review")}</Link>
             </Button>
-            <Button variant="secondary" size="sm" disabled={sample} onClick={() => setTarget(bill.id)}>
-              {t("approvals.approve")}
-            </Button>
+            <div className="flex w-32 justify-end">
+              {bill.status === "PENDING_APPROVAL" ? (
+                <Button variant="secondary" size="sm" disabled={sample} onClick={() => setTarget(bill.id)}>
+                  {t("approvals.approve")}
+                </Button>
+              ) : (
+                <span className="meta-label text-right text-approve">{t(`status.${bill.status}`)}</span>
+              )}
+            </div>
           </li>
         ))}
       </ul>

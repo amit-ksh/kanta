@@ -26,7 +26,7 @@ function ReleaseDialog({ message, onClose }: { message: BillMessage; onClose: ()
           <DialogTitle className="font-display text-2xl">{t("releaseTitle")}</DialogTitle>
           <DialogDescription>{t("releaseBody")}</DialogDescription>
         </DialogHeader>
-        <p lang={message.lang ?? undefined} className={cn("max-h-40 overflow-auto whitespace-pre-wrap bg-card p-3 text-sm", message.lang === "hi" && "deva")}>
+        <p lang={message.lang ?? undefined} className={cn("max-h-40 overflow-auto wrap-anywhere whitespace-pre-wrap bg-card p-3 text-sm", message.lang === "hi" && "deva")}>
           {message.body}
         </p>
         <form className="grid gap-4" onSubmit={async (event) => {
@@ -89,7 +89,7 @@ export function MessagesPanel({ messages, canRelease }: { messages: BillMessage[
               {!!message.guard_reasons?.length && <ul className="mt-1 list-inside list-disc text-xs text-muted-foreground">
                 {message.guard_reasons.map((item, i) => <li key={i}>{item}</li>)}
               </ul>}
-              <p lang={message.lang ?? undefined} className={cn("mt-2 whitespace-pre-wrap text-sm", message.lang === "hi" && "deva",
+              <p lang={message.lang ?? undefined} className={cn("mt-2 wrap-anywhere whitespace-pre-wrap text-sm", message.lang === "hi" && "deva",
                 message.status === "blocked" && "text-muted-foreground line-through decoration-1")}>{message.body}</p>
             </li>
           ))}

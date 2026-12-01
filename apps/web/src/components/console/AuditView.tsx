@@ -166,9 +166,11 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
           ) : <p className="p-4 text-sm text-muted-foreground">{t("audit.noCompletedLines")}</p>}
           {line && (
             <div className="space-y-3 border-b bg-muted px-4 py-3 text-sm">
-              {reason(line) && <p className="wrap-break-word">{reason(line)}</p>}
+              {reason(line) && reason(line) !== lastOverride(line.line_no)?.note && (
+                <p className="wrap-break-word">{reason(line)}</p>
+              )}
               {lastOverride(line.line_no) && (
-                <p className="border-l-[3px] border-foreground pl-3 text-xs">
+                <p className="border-l-[3px] border-foreground pl-3 wrap-anywhere text-xs">
                   <MetaLabel className="mr-2">{t("audit.human")}</MetaLabel>
                   {t("audit.overrideBy", { name: lastOverride(line.line_no)?.by ?? t("common.unknown"), verdict: t(`verdict.${lastOverride(line.line_no)!.verdict.toLowerCase()}`) })}
                   {" · "}{lastOverride(line.line_no)?.note}

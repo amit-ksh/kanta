@@ -135,7 +135,7 @@ function Conversation({ phone }: { phone: string }) {
             const hindi = message.lang === "hi" || /[ऀ-ॿ]/u.test(message.text);
             return (
               <div key={message.id} className={cn(
-                "max-w-[82%] rounded-lg px-2.5 py-[7px] text-[13px] wrap-break-word whitespace-pre-wrap text-ink",
+                "max-w-[82%] rounded-[8px] px-2.5 py-[7px] text-[13px] wrap-break-word whitespace-pre-wrap text-ink",
                 message.dir === "in" ? "self-start bg-wa-in" : "self-end bg-wa-out",
               )}>
                 {message.file && (message.file.href

@@ -203,6 +203,12 @@
     "seekWord": "Play from “{word}”"
   },
   "approvals": {
+    "exportApproved": "Export approved ({count, number})",
+    "exportTitle": "Export approved payments",
+    "exportBody": "Download a CSV for {count, plural, one {# approved bill} other {# approved bills}} and mark the payments as exported.",
+    "confirmExport": "Confirm and download",
+    "exportError": "Could not export payments. Check the approved bills and try again.",
+    "exported": "Exported payments",
     "kpiSavedTotal": "Total saved",
     "openQuestions": "Open questions",
     "confirmBill": "{bill} · {count, plural, one {# line} other {# lines}}",

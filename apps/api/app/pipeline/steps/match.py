@@ -129,6 +129,16 @@ def score_line(session, scope, rates, shipments, line, ctx, errors):
     truck = normalize_truck(line.get("truck_no")) or (
         next(iter(truck_refs)) if len(truck_refs) == 1 else ""
     )
+    trips = [s for s in shipments if truck and normalize_truck(s.truck_no) == truck
+             and in_period(s, ctx["bill_date"])]
+    if (reply := ctx.get("latest_chat_lr")) and line["line_id"] in ctx.get("ask_line_ids", ()):
+        if not explicit_lr and len(trips) > 1:
+            reply_lr = normalize_lr(reply)
+            exact_reply = [s for s in trips if normalize_lr(s.lr_no) == reply_lr]
+            if len(exact_reply) == 1:
+                ship = exact_reply[0]
+                return [candidate(ship, 1)], ship, shipment_rate(ship, rates), evidence, "code", None
+            return [candidate(s, 0.75) for s in trips], None, None, evidence, "code", None
     if lr:
         exact = [s for s in shipments if normalize_lr(s.lr_no) == lr]
         if len(exact) == 1 and (not truck or normalize_truck(exact[0].truck_no) == truck):
@@ -136,14 +146,11 @@ def score_line(session, scope, rates, shipments, line, ctx, errors):
             return [candidate(ship, 1)], ship, shipment_rate(ship, rates), evidence, "code", None
         if exact or explicit_lr:
             return [candidate(s, 0.70) for s in exact], None, None, evidence, "code", None
-    if truck:
-        exact = [s for s in shipments if normalize_truck(s.truck_no) == truck
-                 and in_period(s, ctx["bill_date"])]
-        if len(exact) >= 2:
-            return [candidate(s, 0.75) for s in exact], None, None, evidence, "code", None
-        if len(exact) == 1:
-            ship = exact[0]
-            return [candidate(ship, 0.98)], ship, shipment_rate(ship, rates), evidence, "code", None
+    if len(trips) > 1:
+        return [candidate(s, 0.75) for s in trips], None, None, evidence, "code", None
+    if trips:
+        ship = trips[0]
+        return [candidate(ship, 0.98)], ship, shipment_rate(ship, rates), evidence, "code", None
 
     queries = []
     routes_with_vehicle = []

@@ -4,7 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -248,8 +248,12 @@ def bill_messages(session: Session, bill: Bill) -> list[BillMessage]:
 
 
 @router.get("", response_model=list[BillListItem])
-def list_bills(session: Session = Depends(get_session)):
-    rows = session.scalars(select(Bill).order_by(Bill.created_at.desc()).limit(200)).all()
+def list_bills(
+    session: Session = Depends(get_session),
+    status: Annotated[list[BillStatus] | None, Query()] = None,
+):
+    query = select(Bill).order_by(Bill.created_at.desc())
+    rows = session.scalars(query.where(Bill.status.in_(status)) if status else query.limit(200)).all()
     out = []
     for bill in rows:
         result = load_result(session, bill)

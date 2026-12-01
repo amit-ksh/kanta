@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 
 from app.config import settings
 from app.db import SessionLocal
+from app.enums import BillStatus, Verdict
 from app.models import Bill, Evidence, Message, Transporter
 from app.pipeline.runner import StepResult
 
@@ -88,7 +89,12 @@ def run(ctx: dict) -> StepResult:
             for row in sorted(by_hash.values(), key=lambda e: (
                 e.created_at.timestamp() if e.created_at else 0.0, e.id))
         ]
+        ask_line_ids = []
+        if bill.status == BillStatus.WAITING_ON_TRANSPORTER:
+            ask_line_ids = [str(line["line_no"]) for line in (bill.audit_result or {}).get("lines", [])
+                            if line["verdict"] == Verdict.ASK]
         return StepResult({
             "bill_id": bill.id, "transporter_id": bill.transporter_id, "evidence": evidence,
+            "ask_line_ids": ask_line_ids,
             "rejected_duplicates": rejected,
         })

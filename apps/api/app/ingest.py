@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from weakref import WeakValueDictionary
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.channels import SimulatorChannel, WhatsAppCloudChannel
 from app.channels.base import Channel, InboundMessage
@@ -23,15 +23,12 @@ from app.db import SessionLocal
 from app.enums import BillStatus, Direction
 from app.models import Bill, BillLine, InboundEvent, LineOverride, Message, Transporter
 from app.pipeline.entry import run_audit
+from app.pipeline.steps.extract import lr_number
 from app.pipeline.steps.ingest import store_evidence
 
 log = logging.getLogger(__name__)
 GROUPING_WINDOW = timedelta(minutes=10)
-# Grouping rule: a new message from the same sender joins a recent bill only while that bill is
-# still open for input: DRAFT (its run has not finished) or WAITING_ON_TRANSPORTER (an answer to
-# our ASK question). Audited / pending-approval / approved bills are never reopened by chat: the
-# message starts a new bill. (A run that has not started yet is covered by the in-memory batch,
-# which passes its bill id straight in.)
+# An explicit LR reply can answer an older ASK. Other messages group with recent open bills.
 GROUPABLE = [BillStatus.DRAFT, BillStatus.WAITING_ON_TRANSPORTER]
 
 
@@ -80,9 +77,12 @@ def persist_inbound(
             return bill.id
         bill = session.get(Bill, bill_id, with_for_update=True) if bill_id else None
         if bill is None:
+            recent = Bill.created_at >= datetime.now(UTC) - GROUPING_WINDOW
+            if upload is None and msg.text and lr_number(msg.text):
+                recent = or_(recent, Bill.status == BillStatus.WAITING_ON_TRANSPORTER)
             bill = session.scalar(select(Bill).where(
                 Bill.source_phone == phone, Bill.received_via == channel,
-                Bill.created_at >= datetime.now(UTC) - GROUPING_WINDOW,
+                recent,
                 Bill.status.in_(GROUPABLE),
                 ~select(LineOverride.id).join(BillLine).where(BillLine.bill_id == Bill.id).exists(),
             ).order_by(Bill.created_at.desc()).limit(1).with_for_update())

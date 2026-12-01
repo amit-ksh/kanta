@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     BigInteger,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -126,6 +127,7 @@ class Bill(Base):
     audit_result: Mapped[dict | None] = mapped_column(JsonType)
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
     bill_no: Mapped[str | None] = mapped_column(String(50))
+    bill_date: Mapped[date | None] = mapped_column(Date)
     transporter_id: Mapped[str | None] = mapped_column(ForeignKey("transporter.id"))
     status: Mapped[BillStatus] = mapped_column(_enum(BillStatus), default=BillStatus.DRAFT)
     source_phone: Mapped[str | None] = mapped_column(String(20), index=True)
@@ -223,6 +225,15 @@ class Approval(Base):
     approver: Mapped[str] = mapped_column(String(100))
     amount: Mapped[Decimal] = mapped_column(Money)
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ExportBatch(Base):
+    __tablename__ = "export_batch"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    by: Mapped[str] = mapped_column(String(100))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    bill_ids: Mapped[list[str]] = mapped_column(JsonType)
+    csv: Mapped[str] = mapped_column(Text)
 
 
 class RunStep(Base):

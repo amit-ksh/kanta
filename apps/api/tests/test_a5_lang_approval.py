@@ -1,5 +1,6 @@
 """Task A5: reply language by arrival order, grouping rules, ask answers, approval message."""
 
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -97,12 +98,28 @@ def test_answer_to_ask_joins_the_waiting_bill_and_resolves_it(audit_db, tmp_path
         first, _ = post_burst(client, tmp_path)
         wait_idle()
         assert client.get(f"/api/bills/{first['bill_id']}").json()["status"] == BillStatus.WAITING_ON_TRANSPORTER
-        answer = send(client, "LR 458821 hai")
+        with SessionLocal() as session:
+            session.get(Bill, first["bill_id"]).created_at = datetime.now(UTC) - timedelta(hours=3)
+            session.commit()
+        wrong = send(client, "LR 999999 है")
+        wait_idle()
+        assert wrong["bill_id"] == first["bill_id"]
+        still_waiting = client.get(f"/api/bills/{first['bill_id']}").json()
+        assert still_waiting["status"] == BillStatus.WAITING_ON_TRANSPORTER
+        assert still_waiting["lines"][0]["verdict"] == Verdict.ASK
+        questions = [msg for msg in still_waiting["messages"] if msg["kind"] == "question"]
+        assert len(questions) == 2 and questions[-1]["status"] == "sent"
+        assert all(lr in questions[-1]["body"] for lr in ("458821", "458822"))
+
+        answer = send(client, "LR 458822 है")
         wait_idle()
         assert answer["bill_id"] == first["bill_id"] and answer["run_id"] != first["run_id"]
         detail = client.get(f"/api/bills/{first['bill_id']}").json()
         assert len(client.get("/api/bills").json()) == 1
-        assert detail["lines"][0]["matched_shipment_lr"] == "458821"
+        assert detail["lines"][0]["matched_shipment_lr"] == "458822"
+        assert detail["messages"][-1]["kind"] == "summary"
+        assert detail["messages"][-1]["lang"] == "hi"
+        assert detail["messages"][-1]["status"] == "sent"
         assert detail["lines"][0]["verdict"] in {Verdict.APPROVE, Verdict.REDUCE}
         assert detail["status"] == BillStatus.AUDITED
 

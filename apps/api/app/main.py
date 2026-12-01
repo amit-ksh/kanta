@@ -4,7 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import ingest
-from app.routers import bills, messages, public, runs, simulator, transporters, whatsapp
+from app.config import settings
+from app.routers import bills, exports, messages, public, runs, simulator, transporters, whatsapp
 
 
 @asynccontextmanager
@@ -14,23 +15,31 @@ async def lifespan(_app: FastAPI):
     await ingest.shutdown()
 
 
-app = FastAPI(title="Freight Audit Agent API", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-app.include_router(whatsapp.router)
-app.include_router(simulator.router)
-app.include_router(bills.router)
-app.include_router(bills.files)
-app.include_router(runs.router)
-app.include_router(transporters.router)
-app.include_router(messages.router)
-app.include_router(public.router)
+def create_app() -> FastAPI:
+    app = FastAPI(title="Freight Audit Agent API", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:3000", settings.public_web_url.rstrip("/")],
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
+    )
+    app.include_router(whatsapp.router)
+    app.include_router(simulator.router)
+    app.include_router(bills.router)
+    app.include_router(exports.router)
+    app.include_router(bills.files)
+    app.include_router(runs.router)
+    app.include_router(transporters.router)
+    app.include_router(messages.router)
+    app.include_router(public.router)
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()

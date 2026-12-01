@@ -203,6 +203,12 @@
     "seekWord": "“{word}” से सुनें"
   },
   "approvals": {
+    "exportApproved": "मंज़ूर बिल निर्यात करें ({count, number})",
+    "exportTitle": "मंज़ूर भुगतान निर्यात करें",
+    "exportBody": "{count, plural, one {# मंज़ूर बिल} other {# मंज़ूर बिलों}} की CSV डाउनलोड करें और भुगतान को निर्यात किया गया चिह्नित करें।",
+    "confirmExport": "पुष्टि करें और डाउनलोड करें",
+    "exportError": "भुगतान निर्यात नहीं हो सका। मंज़ूर बिल देखें और फिर कोशिश करें।",
+    "exported": "निर्यात किए गए भुगतान",
     "kpiSavedTotal": "कुल बचत",
     "openQuestions": "खुले सवाल",
     "confirmBill": "{bill} · {count, plural, one {# मद} other {# मदें}}",

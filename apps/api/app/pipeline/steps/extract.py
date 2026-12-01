@@ -508,6 +508,7 @@ def run(ctx: dict) -> StepResult:
     document_engines = {}
     langs = []
     used_excel = False
+    latest_chat_lr = None
     with SessionLocal() as session:
         for doc in classified:
             row = session.get(Evidence, doc["id"])
@@ -562,6 +563,8 @@ def run(ctx: dict) -> StepResult:
             doc["lang"] = row.lang = lang
             if kind in {"chat_text", "voice_note"} and lang:
                 langs.append(lang)
+            if kind == "chat_text" and (lr := lr_number(text)):
+                latest_chat_lr = lr
             if model is None:
                 continue
             raw_ref = getattr(model, "evidence", None)
@@ -619,6 +622,7 @@ def run(ctx: dict) -> StepResult:
     return StepResult({
         "classified": classified, "lines": lines, "refs": refs, "pods": pods,
         "bill_no": bill_no, "bill_date": bill_date.isoformat() if bill_date else None,
+        "latest_chat_lr": latest_chat_lr,
         "transporter_id": transporter_id,
         "source_langs": langs, "extraction_attempts": extraction_attempts,
         "document_engines": document_engines, "excel": used_excel,

@@ -53,7 +53,7 @@ CHANNEL = "simulator"
 # after the re-seed (no stale transporters or shipments from earlier experiments).
 TRANSACTIONAL = (
     "line_override", "match", "extracted_field", "message", "approval", "evidence",
-    "bill_line", "run_step", "inbound_event", "bill",
+    "bill_line", "run_step", "inbound_event", "bill", "export_batch",
 )
 MASTER = ("shipment", "rate_line", "rate_contract", "billed_history", "transporter")
 WIPED = TRANSACTIONAL + MASTER
