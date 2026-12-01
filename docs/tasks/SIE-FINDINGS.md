@@ -26,3 +26,22 @@ Account catalogue: 54 models (`SIE.list_models()`). Probe: `apps/api/scripts/sie
 6. **Hindi OCR is the weak spot.** Mitigation: try `lightonai/LightOnOCR-3-4B` on Hindi regions; and the design already avoids depending on Hindi handwriting: key fields (LR no., truck no., amounts, times) are Latin digits. Keep the voice note (Whisper) as the main Hindi input.
 7. **Classify model** in `.env` is now `knowledgator/gliclass-instruct-large-v1.0` (the config default `gliclass-small-v1.0` isn't in the catalogue). Rerank `Qwen/Qwen3-Reranker-0.6B`. Extract `fastino/gliner2-large-v1`. Chat `Qwen/Qwen3.8-27B-FP8`.
 8. With `SIE_API_KEY` set, `OFFLINE_MODE=auto` now resolves to **online**. Tests must force `OFFLINE_MODE=1`.
+
+## Online eval (2026-12-01)
+
+Harness: `apps/api/eval/` (`run_candidates.py --only <label> --cases-file eval/subset-20.txt --suffix=-s20 --workers 3`). Real docling/OCR/Whisper/GLiNER2/Qwen via SIE, `OFFLINE_MODE=0`, no LLM fallback. Full tables: `eval/results/REPORT.md`.
+
+**Baseline (`sie-default`, Qwen3.8-27B-FP8, all 50 cases):** case pass 45/50 (90%); verdict 61/66 lines (92.4%); exact line payable 92.4%; exact case payable 47/50 (94%); extraction F1 96.9% (recall 100%, precision 93.9%); bill no. 100%; classification 100%; reply language 100%; ASK vs guess 5/5; rate-line match 92.4%, shipment-LR match 90.9%; guard sent/needs-review/blocked 52/2/2 of 56; LLM acceptance: reply drafts 39/56, decision explanations 0/66; median/p95 latency 23.4 s / 38.5 s; 639 SIE calls. All 5 demo cases pass (smoke and baseline). Offline "100%" was circular; online is ~90%.
+
+**Recommendation:** keep Qwen3.8-27B-FP8 for the whole chat role plus `MATCH_RERANK=1` and `DECIDE_ENGINE=llm`. On the 20-case subset: DeepSeek-V4.1-Flash is fastest (median 17 s) but over-extracts lines (50-case confirmation: 43/50 pass, one bill's payable overstated by INR 37,275); GLM-5.3-Flash is accurate (19/20) but 52 s median and only 29% reply-draft acceptance; gemma-4-31B p95 132 s; gliner-decide worse verdicts (89.7%); no-rerank identical to default. translate-hymt skipped.
+
+**Baseline failures (none are demo cases):**
+- case-003-duplicate, case-032-duplicate: the DISPUTE line is right, but extraction invented 2 extra APPROVE lines (1 expected) from the bill PDF. Root cause: LLM table extraction, phantom lines inflate total payable (INR 1,575 / 1,207.50).
+- case-005-messy-ref, case-014-messy-ref: verdict and payable correct, but matched shipment LR is set where the ground truth expects null. Root cause: matching uses chat/voice evidence to pick the shipment; ground-truth convention mismatch, arguably not an error.
+- case-024-messy-ref: ASK instead of APPROVE (mid-band 0.70 match, no rate line; payable null). Root cause: matching (messy ref plus Hindi alias).
+
+**Other findings**
+- `sie:extract` (GLiNER2) returned HTTP 500 on 94 of 125 calls (retry also fails); the pipeline still gets correct values via the LLM and parsers. Worth reporting to SIE.
+- Decision explanations from the LLM are rejected by the fact validator in ~100% of cases for every model, so explanations are always the deterministic template. Reply drafts are accepted 70% (Qwen).
+- 2 messages blocked by the guard in the baseline (case-011-extra-drop, case-026-ambiguous-truck).
+- Eval harness bug fixed: the demo reset leaves 4 APPROVED bills (case-001/006/009/028); re-auditing those flagged R-DUP-02 DISPUTE. `run_eval.py` now clears earlier audits before a live run (`--keep-db` to skip). Run `scripts/demo_reset.py` afterwards.

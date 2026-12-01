@@ -71,7 +71,7 @@ def test_reply_guard_and_latency_include_only_applicable_observations():
     metrics = summarize([measured, unavailable])
     assert metrics["reply_language"] == {"correct": 0, "total": 2, "accuracy": 0}
     assert metrics["guard"] == {"correct": 1, "total": 2, "accuracy": 0.5}
-    assert metrics["latency_seconds"] == {"count": 1, "mean": 0.12, "median": 0.12}
+    assert metrics["latency_seconds"] == {"count": 1, "mean": 0.12, "median": 0.12, "p95": 0.12}
     assert metrics["verdict"]["accuracy"] == 0
 
 

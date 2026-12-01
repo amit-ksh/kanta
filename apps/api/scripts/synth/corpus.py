@@ -181,6 +181,10 @@ def bill_line(ship, charge, amount, *, route=None, vehicle=None):
                     vehicle or ship["vehicle_type"])
 
 
+DEMO_BILL_NOS = {"01": "SRR/2611/0457", "02": "SRR/2611/0461", "03": "SRR/2611/0466",
+                 "04": "SRR/2611/0470", "05": "SRR/2611/0473"}
+
+
 def demo_cases(rates):
     rate = rates[0]
     truck = "MH12AB1234"
@@ -205,7 +209,7 @@ def demo_cases(rates):
          "नमस्ते, बिल और माल की रसीद भेज दी है। दूसरा माल सिन्नर में उतारा था।\n", None, ()),
     ]
     cases = [
-        Case(f"demo-{suffix}", scenario, "SRR/2611/0457", "2026-11-29",
+        Case(f"demo-{suffix}", scenario, DEMO_BILL_NOS[suffix[:2]], "2026-11-29",
              TRANSPORTERS[0], rate, first, lines, formats, lang, chat, voice, alternatives)
         for suffix, scenario, lines, formats, lang, chat, voice, alternatives in specs
     ]

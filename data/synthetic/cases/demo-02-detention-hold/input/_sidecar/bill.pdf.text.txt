@@ -1,6 +1,6 @@
 Shree Ram Roadlines
 GSTIN: 27ABCDE1234F1Z5
-Bill N0: SRR/2611/0457
+Bill N0: SRR/2611/0461
 Bill Date: 2026-11-29
 Charge | Reference | Amount (INR)
 Detention | LR No: 458821 | Truck: MH12AB1234 | From: Pune | To: Nashik | Vehicle Type: 32ft | INR 6,000.00

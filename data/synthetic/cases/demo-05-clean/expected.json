@@ -1,6 +1,6 @@
 {
   "case_id": "demo-05-clean",
-  "bill_no": "SRR/2611/0457",
+  "bill_no": "SRR/2611/0473",
   "transporter_name": "Shree Ram Roadlines",
   "reply_lang": "hi",
   "documents": [
@@ -43,6 +43,7 @@
       "match_band": "high",
       "match_candidates": [],
       "explanation": "The contract and supporting records agree with the invoice.",
+      "transporter_reason": "",
       "evidence": []
     },
     {
@@ -63,6 +64,7 @@
       "match_band": "high",
       "match_candidates": [],
       "explanation": "The contract and supporting records agree with the invoice.",
+      "transporter_reason": "",
       "evidence": []
     }
   ],
@@ -73,10 +75,11 @@
   "messages": [
     {
       "lang": "hi",
-      "body": "बिल SRR/2611/0457 की जाँच हो गई है। ₹19,900.00 मंज़ूरी के लिए भेजे गए हैं।",
+      "body": "बिल SRR/2611/0473 की जाँच हो गई है। ₹19,900.00 मंज़ूरी के लिए भेजे गए हैं।",
       "kind": "summary",
       "guard_passed": true,
-      "guard_reasons": []
+      "guard_reasons": [],
+      "needs_review": false
     }
   ],
   "run_id": null

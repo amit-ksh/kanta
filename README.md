@@ -15,3 +15,18 @@
 - [Architecture](docs/architecture.md)
 - [WhatsApp Cloud API setup](docs/whatsapp-setup.md)
 - [Design system (open in browser)](design/design-system.html) · [UI rules](design/UI-RULES.md) · [Tokens](design/theme.css)
+
+## Demo reset
+
+One command gives a clean, realistic console for recording (dev DB, offline, free):
+
+```
+cd apps/api
+uv run python scripts/demo_reset.py [--live demo-02-detention-hold] [--online] [--yes]
+```
+
+It wipes transactional data (bills, lines, evidence, messages, runs, approvals, overrides), master
+data and the stored files, re-seeds master data from `master.json`, then sends 15 cases (5 demo + 10 background) through the real
+simulator inbound path and audit pipeline, approves/submits some, and backdates history over ~10 days.
+`--live CASE_ID` skips a case so you can send it live; `--online` uses live SIE (costs credits, needs
+`--yes` or a prompt). It refuses non-local databases unless `--yes` is given.

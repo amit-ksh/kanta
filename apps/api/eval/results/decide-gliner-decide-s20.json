@@ -1,0 +1,2492 @@
+{
+  "case_count": 20,
+  "cases": [
+    {
+      "case_id": "case-001-clean",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 2,
+          "predicted": 2,
+          "true_positive": 2
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 37.78355890000239,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "errors": 3,
+          "failed_calls": 3,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "sie_calls": 13
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 2
+            }
+          },
+          "correct": 2,
+          "total": 2
+        }
+      },
+      "tags": [
+        "clean"
+      ]
+    },
+    {
+      "case_id": "case-003-duplicate",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 3,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 1,
+          "needs_review": 0,
+          "sent": 0,
+          "total": 1
+        },
+        "latency_seconds": 41.60205470000801,
+        "lr_no": {
+          "accuracy": 0.3333333333333333,
+          "correct": 1,
+          "total": 3
+        },
+        "match": {
+          "both": {
+            "accuracy": 0.3333333333333333,
+            "correct": 1,
+            "total": 3
+          },
+          "rate_line_code": {
+            "accuracy": 0.3333333333333333,
+            "correct": 1,
+            "total": 3
+          },
+          "shipment_lr": {
+            "accuracy": 0.3333333333333333,
+            "correct": 1,
+            "total": 3
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": null,
+            "3": null
+          },
+          "lines": {
+            "accuracy": 0.3333333333333333,
+            "correct": 1,
+            "total": 3
+          },
+          "total_difference_inr": "1575.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.6666666666666666,
+            "correct": 2,
+            "total": 3
+          },
+          "errors": 4,
+          "failed_calls": 4,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 19
+        },
+        "verdict": {
+          "accuracy": 0.3333333333333333,
+          "confusion": {
+            "DISPUTE": {
+              "DISPUTE": 1
+            },
+            "SPURIOUS": {
+              "APPROVE": 2
+            }
+          },
+          "correct": 1,
+          "total": 3
+        }
+      },
+      "tags": [
+        "duplicate"
+      ]
+    },
+    {
+      "case_id": "case-005-messy-ref",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 39.45121569999901,
+        "lr_no": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 15
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "messy_ref"
+      ]
+    },
+    {
+      "case_id": "case-006-clean",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 25.06088560000353,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 4,
+          "failed_calls": 4,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 14
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "clean"
+      ]
+    },
+    {
+      "case_id": "case-007-detention-beyond-free",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 2,
+          "predicted": 2,
+          "true_positive": 2
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 26.26566430000821,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "sie_calls": 15
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            },
+            "REDUCE": {
+              "REDUCE": 1
+            }
+          },
+          "correct": 2,
+          "total": 2
+        }
+      },
+      "tags": [
+        "detention_beyond_free"
+      ]
+    },
+    {
+      "case_id": "case-008-extra-drop",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 4,
+          "total": 4
+        },
+        "extraction": {
+          "expected": 2,
+          "predicted": 2,
+          "true_positive": 2
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 35.11609860000317,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "errors": 4,
+          "failed_calls": 4,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 21
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            },
+            "REDUCE": {
+              "REDUCE": 1
+            }
+          },
+          "correct": 2,
+          "total": 2
+        }
+      },
+      "tags": [
+        "extra_drop"
+      ]
+    },
+    {
+      "case_id": "case-013-no-match-lane",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 0.5,
+          "correct": 1,
+          "total": 2
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 1,
+          "sent": 1,
+          "total": 2
+        },
+        "latency_seconds": 23.84337649999361,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": null
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 3,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "sie_calls": 15
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "ASK": {
+              "ASK": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "no_match_lane",
+        "ask"
+      ]
+    },
+    {
+      "case_id": "case-017-detention-within-free",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 2,
+          "predicted": 2,
+          "true_positive": 2
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 24.056037100002868,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "sie_calls": 15
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            },
+            "HOLD": {
+              "HOLD": 1
+            }
+          },
+          "correct": 2,
+          "total": 2
+        }
+      },
+      "tags": [
+        "detention_within_free",
+        "rule_hold"
+      ]
+    },
+    {
+      "case_id": "case-018-wrong-vehicle",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 21.057977599994047,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "sie_calls": 11
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "REDUCE": {
+              "REDUCE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "wrong_vehicle"
+      ]
+    },
+    {
+      "case_id": "case-019-rate-overcharge",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 2,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 23.392387200001394,
+        "lr_no": {
+          "accuracy": 0.5,
+          "correct": 1,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 0.5,
+            "correct": 1,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 0.5,
+            "correct": 1,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 0.5,
+            "correct": 1,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": null
+          },
+          "lines": {
+            "accuracy": 0.5,
+            "correct": 1,
+            "total": 2
+          },
+          "total_difference_inr": "1870.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.5,
+            "correct": 1,
+            "total": 2
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 13
+        },
+        "verdict": {
+          "accuracy": 0.5,
+          "confusion": {
+            "REDUCE": {
+              "REDUCE": 1
+            },
+            "SPURIOUS": {
+              "APPROVE": 1
+            }
+          },
+          "correct": 1,
+          "total": 2
+        }
+      },
+      "tags": [
+        "rate_overcharge"
+      ]
+    },
+    {
+      "case_id": "case-026-ambiguous-truck",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 0.5,
+          "correct": 1,
+          "total": 2
+        },
+        "guard_detail": {
+          "blocked": 1,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 2
+        },
+        "latency_seconds": 13.215715199999977,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": null
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 0,
+          "failed_calls": 0,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "sie_calls": 8
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "ASK": {
+              "ASK": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "ambiguous_truck",
+        "ask"
+      ]
+    },
+    {
+      "case_id": "case-030-no-match-lane",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 0.5,
+          "correct": 1,
+          "total": 2
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 1,
+          "sent": 1,
+          "total": 2
+        },
+        "latency_seconds": 25.127174199995352,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": null
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "sie_calls": 15
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "ASK": {
+              "ASK": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "no_match_lane",
+        "ask"
+      ]
+    },
+    {
+      "case_id": "case-034-clean",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 20.40091530000791,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 12
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "clean"
+      ]
+    },
+    {
+      "case_id": "case-035-detention-within-free",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 4,
+          "total": 4
+        },
+        "extraction": {
+          "expected": 2,
+          "predicted": 2,
+          "true_positive": 2
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 31.105325800002902,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 19
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            },
+            "HOLD": {
+              "HOLD": 1
+            }
+          },
+          "correct": 2,
+          "total": 2
+        }
+      },
+      "tags": [
+        "detention_within_free",
+        "rule_hold"
+      ]
+    },
+    {
+      "case_id": "case-045-rate-overcharge",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 28.49866710000788,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 15
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "REDUCE": {
+              "REDUCE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "rate_overcharge"
+      ]
+    },
+    {
+      "case_id": "demo-01-messy-ref",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 17.90091109999048,
+        "lr_no": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 0,
+          "failed_calls": 0,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 11
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "messy_ref",
+        "demo"
+      ]
+    },
+    {
+      "case_id": "demo-02-detention-hold",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 27.10600759999943,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 0,
+          "failed_calls": 0,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 14
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "HOLD": {
+              "HOLD": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "detention_within_free",
+        "rule_hold",
+        "demo"
+      ]
+    },
+    {
+      "case_id": "demo-03-ask",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 2,
+          "total": 2
+        },
+        "latency_seconds": 17.12884240000858,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": null
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 1
+          },
+          "errors": 0,
+          "failed_calls": 0,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "sie_calls": 9
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "ASK": {
+              "ASK": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "ambiguous_truck",
+        "ask",
+        "demo"
+      ]
+    },
+    {
+      "case_id": "demo-04-duplicate",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "extraction": {
+          "expected": 1,
+          "predicted": 1,
+          "true_positive": 1
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 17.577543200008222,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "errors": 0,
+          "failed_calls": 0,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 8
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "DISPUTE": {
+              "DISPUTE": 1
+            }
+          },
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "tags": [
+        "duplicate",
+        "demo"
+      ]
+    },
+    {
+      "case_id": "demo-05-clean",
+      "error": null,
+      "metrics": {
+        "ask_vs_guess": {
+          "accuracy": null,
+          "correct": 0,
+          "total": 0
+        },
+        "bill_no": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "case_pass": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "classification": {
+          "accuracy": 1.0,
+          "correct": 3,
+          "total": 3
+        },
+        "extraction": {
+          "expected": 2,
+          "predicted": 2,
+          "true_positive": 2
+        },
+        "guard": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "guard_detail": {
+          "blocked": 0,
+          "needs_review": 0,
+          "sent": 1,
+          "total": 1
+        },
+        "latency_seconds": 24.415772100008326,
+        "lr_no": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "match": {
+          "both": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "rate_line_code": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "shipment_lr": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          }
+        },
+        "payable": {
+          "case_totals": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "line_differences_inr": {
+            "1": "0.00",
+            "2": "0.00"
+          },
+          "lines": {
+            "accuracy": 1.0,
+            "correct": 2,
+            "total": 2
+          },
+          "total_difference_inr": "0.00"
+        },
+        "reply_language": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "telemetry": {
+          "decision_accept": {
+            "accuracy": 0.0,
+            "correct": 0,
+            "total": 2
+          },
+          "errors": 2,
+          "failed_calls": 2,
+          "fallbacks": 0,
+          "reply_accept": {
+            "accuracy": 1.0,
+            "correct": 1,
+            "total": 1
+          },
+          "sie_calls": 16
+        },
+        "verdict": {
+          "accuracy": 1.0,
+          "confusion": {
+            "APPROVE": {
+              "APPROVE": 2
+            }
+          },
+          "correct": 2,
+          "total": 2
+        }
+      },
+      "tags": [
+        "clean",
+        "demo"
+      ]
+    }
+  ],
+  "env": {
+    "DECIDE_ENGINE": "gliner-decide",
+    "LLM_DECIDE_MODEL": "sie:Qwen/Qwen3.8-27B-FP8",
+    "LLM_FALLBACK_MODEL": "",
+    "LLM_REPLY_MODEL": "sie:Qwen/Qwen3.8-27B-FP8",
+    "MATCH_RERANK": "1",
+    "OFFLINE_MODE": "0",
+    "SIE_CHAT_MODEL": "Qwen/Qwen3.8-27B-FP8",
+    "SIE_EXTRACT_LLM_MODEL": "Qwen/Qwen3.8-27B-FP8"
+  },
+  "failed_cases": 0,
+  "label": "decide-gliner-decide-s20",
+  "source": "cli",
+  "summary": {
+    "ask_vs_guess": {
+      "accuracy": 1.0,
+      "correct": 4,
+      "total": 4
+    },
+    "bill_no": {
+      "accuracy": 1.0,
+      "correct": 20,
+      "total": 20
+    },
+    "case_pass": {
+      "accuracy": 0.85,
+      "correct": 17,
+      "total": 20
+    },
+    "classification": {
+      "accuracy": 1.0,
+      "correct": 53,
+      "total": 53
+    },
+    "extraction": {
+      "expected": 26,
+      "f1": 0.9454545454545454,
+      "precision": 0.896551724137931,
+      "predicted": 29,
+      "recall": 1.0,
+      "true_positive": 26
+    },
+    "guard": {
+      "accuracy": 0.8333333333333334,
+      "correct": 20,
+      "total": 24
+    },
+    "guard_detail": {
+      "blocked": 2,
+      "needs_review": 2,
+      "sent": 20,
+      "total": 24
+    },
+    "latency_seconds": {
+      "count": 20,
+      "mean": 26.005306510002264,
+      "median": 24.738328850005928,
+      "p95": 39.45121569999901
+    },
+    "lr_no": {
+      "accuracy": 0.8275862068965517,
+      "correct": 24,
+      "total": 29
+    },
+    "match": {
+      "both": {
+        "accuracy": 0.8620689655172413,
+        "correct": 25,
+        "total": 29
+      },
+      "rate_line_code": {
+        "accuracy": 0.896551724137931,
+        "correct": 26,
+        "total": 29
+      },
+      "shipment_lr": {
+        "accuracy": 0.8620689655172413,
+        "correct": 25,
+        "total": 29
+      }
+    },
+    "payable": {
+      "absolute_case_total_difference_inr": "3445.00",
+      "absolute_line_difference_inr": "0.00",
+      "case_totals": {
+        "accuracy": 0.9,
+        "correct": 18,
+        "total": 20
+      },
+      "lines": {
+        "accuracy": 0.896551724137931,
+        "correct": 26,
+        "total": 29
+      }
+    },
+    "reply_language": {
+      "accuracy": 1.0,
+      "correct": 20,
+      "total": 20
+    },
+    "telemetry": {
+      "cases": 20,
+      "decision_accept": {
+        "accuracy": 0.13793103448275862,
+        "correct": 4,
+        "total": 29
+      },
+      "errors": 38,
+      "failed_calls": 37,
+      "fallbacks": 0,
+      "llm_accept": {
+        "accuracy": 0.41509433962264153,
+        "correct": 22,
+        "total": 53
+      },
+      "reply_accept": {
+        "accuracy": 0.75,
+        "correct": 18,
+        "total": 24
+      },
+      "sie_calls": 278
+    },
+    "verdict": {
+      "accuracy": 0.896551724137931,
+      "confusion": {
+        "APPROVE": {
+          "APPROVE": 12
+        },
+        "ASK": {
+          "ASK": 4
+        },
+        "DISPUTE": {
+          "DISPUTE": 2
+        },
+        "HOLD": {
+          "HOLD": 3
+        },
+        "REDUCE": {
+          "REDUCE": 5
+        },
+        "SPURIOUS": {
+          "APPROVE": 3
+        }
+      },
+      "correct": 26,
+      "total": 29
+    }
+  }
+}

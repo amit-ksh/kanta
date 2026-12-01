@@ -37,6 +37,7 @@
       "match_band": "high",
       "match_candidates": [],
       "explanation": "The freight bill and LR use an abbreviated lane and a spaced truck number.",
+      "transporter_reason": "",
       "evidence": []
     }
   ],
@@ -50,7 +51,8 @@
       "body": "बिल SRR/2611/0457 की जाँच हो गई है। ₹18,400.00 मंज़ूरी के लिए भेजे गए हैं।",
       "kind": "summary",
       "guard_passed": true,
-      "guard_reasons": []
+      "guard_reasons": [],
+      "needs_review": false
     }
   ],
   "run_id": null

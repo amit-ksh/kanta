@@ -11,8 +11,11 @@ def ratio(value):
 
 
 def metric(summary, *keys):
-    for key in keys:
-        summary = summary[key]
+    try:
+        for key in keys:
+            summary = summary[key]
+    except KeyError:  # run saved before this metric existed
+        return "--"
     accuracy = summary["accuracy"]
     return "--" if accuracy is None else f"{ratio(accuracy)} ({summary['correct']}/{summary['total']})"
 
@@ -20,6 +23,9 @@ def metric(summary, *keys):
 def comparison(runs):
     metrics = [
         ("Cases with output", lambda run: f"{run['case_count'] - run['failed_cases']}/{run['case_count']}"),
+        ("Case pass rate", lambda run: metric(run["summary"], "case_pass")),
+        ("Bill number", lambda run: metric(run["summary"], "bill_no")),
+        ("Line LR number", lambda run: metric(run["summary"], "lr_no")),
         ("Document classification", lambda run: metric(run["summary"], "classification")),
         ("Extraction precision", lambda run: ratio(run["summary"]["extraction"]["precision"])),
         ("Extraction recall", lambda run: ratio(run["summary"]["extraction"]["recall"])),
@@ -37,7 +43,15 @@ def comparison(runs):
          lambda run: run["summary"]["payable"]["absolute_case_total_difference_inr"]),
         ("Reply language", lambda run: metric(run["summary"], "reply_language")),
         ("Guard pass rate", lambda run: metric(run["summary"], "guard")),
+        ("Guard sent / needs review / blocked", lambda run: guard_detail(run)),
+        ("LLM output acceptance (decide + reply)", lambda run: telemetry(run, "llm_accept")),
+        ("Decision explanation accepted", lambda run: telemetry(run, "decision_accept")),
+        ("Reply draft accepted", lambda run: telemetry(run, "reply_accept")),
+        ("SIE errors (failed calls, step errors)", lambda run: count(run, "errors")),
+        ("Extraction fallbacks", lambda run: count(run, "fallbacks")),
+        ("Total SIE calls", lambda run: count(run, "sie_calls")),
         ("Median latency (s)", lambda run: latency(run, "median")),
+        ("p95 latency (s)", lambda run: latency(run, "p95")),
         ("Mean latency (s)", lambda run: latency(run, "mean")),
     ]
     lines = [
@@ -67,11 +81,30 @@ def comparison(runs):
         for want, row in sorted(confusion.items()):
             lines.append(f"| {want} | " + " | ".join(str(row.get(key, 0)) for key in predicted) + " |")
         lines.append("")
+    notes = Path(__file__).with_name("recommendation.md")
+    if notes.is_file():
+        lines.extend(["", notes.read_text(encoding="utf-8")])
     return "\n".join(lines)
 
 
+def telemetry(run, key):
+    data = run["summary"].get("telemetry")
+    return "--" if not data else metric(data, key)
+
+
+def count(run, key):
+    data = run["summary"].get("telemetry")
+    return "--" if not data else str(data[key])
+
+
+def guard_detail(run):
+    data = run["summary"].get("guard_detail")
+    return "--" if not data or not data["total"] else (
+        f"{data['sent']} / {data['needs_review']} / {data['blocked']} of {data['total']}")
+
+
 def latency(run, stat):
-    value = run["summary"]["latency_seconds"][stat]
+    value = run["summary"]["latency_seconds"].get(stat)
     return "--" if value is None else f"{value:.3f}"
 
 

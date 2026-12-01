@@ -1,6 +1,6 @@
 {
   "case_id": "demo-02-detention-hold",
-  "bill_no": "SRR/2611/0457",
+  "bill_no": "SRR/2611/0461",
   "transporter_name": "Shree Ram Roadlines",
   "reply_lang": "hi",
   "documents": [
@@ -41,6 +41,7 @@
       "match_band": "high",
       "match_candidates": [],
       "explanation": "Claimed detention conflicts with the POD timestamps inside free time.",
+      "transporter_reason": "",
       "evidence": []
     }
   ],
@@ -51,10 +52,11 @@
   "messages": [
     {
       "lang": "hi",
-      "body": "बिल SRR/2611/0457 की जाँच हो गई है। अभी कोई राशि मंज़ूरी के लिए नहीं भेजी गई है।",
+      "body": "बिल SRR/2611/0461 की जाँच हो गई है। अभी कोई राशि मंज़ूरी के लिए नहीं भेजी गई है।",
       "kind": "summary",
       "guard_passed": true,
-      "guard_reasons": []
+      "guard_reasons": [],
+      "needs_review": false
     }
   ],
   "run_id": null

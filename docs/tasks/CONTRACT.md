@@ -54,3 +54,5 @@ meta.json         # {"case_id","tags":["messy_ref","ask","rule_hold","duplicate"
 | `demo-03-ask` | Hinglish chat: return toll on truck MH12AB1234, which did 2 trips that week; no LR given | chat_text (hi/mixed), bill_excel | toll line ASK, payable null, a Hindi question message |
 | `demo-04-duplicate` | Loading charge for LR 458821, already billed on SRR/2611/0449 | bill_pdf, bill_excel | loading line DISPUTE, payable 0, rule `R-DUP-02` |
 | `demo-05-clean` | Clean bill with POD; transporter writes in Hindi | bill_pdf, pod_photo, chat_text (hi) | all APPROVE, Hindi summary message, `needs_human_approval: true` |
+
+Demo bill numbers (all SRR, Nov 2026): demo-01 `SRR/2611/0457`, demo-02 `SRR/2611/0461`, demo-03 `SRR/2611/0466`, demo-04 `SRR/2611/0470`, demo-05 `SRR/2611/0473`. demo-04 re-bills the loading charge for LR 458821 already in `billed_history` under `SRR/2611/0449`, which is what triggers `R-DUP-02`.

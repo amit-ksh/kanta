@@ -18,7 +18,7 @@ def test_eval_overrides_environment_for_cli_only(monkeypatch, tmp_path):
     monkeypatch.setenv("INHERITED_KEY", "kept")
     monkeypatch.syspath_prepend(str(EVAL_DIR))
     monkeypatch.setattr(sys, "argv", ["run_eval.py", "--label", "fixture", "--cases-dir", str(tmp_path),
-                                      "--env", "OFFLINE_MODE=1", "--env", "UNKNOWN_KEY=a=b"])
+                                      "--keep-db", "--env", "OFFLINE_MODE=1", "--env", "UNKNOWN_KEY=a=b"])
 
     def audit(command, *, env, **kwargs):
         assert command[-2:] == ["audit", str(case)]
@@ -50,7 +50,7 @@ def test_candidates_run_all_variants_and_report_even_on_failure(monkeypatch):
     assert exit_info.value.code == 1
     assert [args[1] for name, args in commands if name == "run_eval.py"] == [
         "sie-default", "sie-no-rerank", "decide-deepseek", "decide-gemma", "decide-glm",
-        "decide-gliner-decide", "guard-qwen3guard", "translate-hymt",
+        "decide-gliner-decide", "guard-qwen3guard",
     ]
     assert "MATCH_RERANK=0" in commands[1][1]
     assert all("OFFLINE_MODE=0" in args for _, args in commands[:-1])
