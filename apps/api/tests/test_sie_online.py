@@ -66,12 +66,12 @@ def test_flat_model_errors_fall_through_to_regex(monkeypatch):
     value, attempts = extract.structured("LR No.: 458821", ExtractedLR, extract.parse_lr)
     assert value.lr_no == "458821"
     assert [(a["engine"], a["model"]) for a in attempts] == [
-        ("sie:extract", settings.sie_extract_model), ("llm:sie:primary", "sie:primary"),
-        ("llm:openai_compat:fallback", "openai_compat:fallback"), ("offline:regex", None),
+        ("llm:sie:primary", "sie:primary"), ("llm:openai_compat:fallback", "openai_compat:fallback"),
+        ("sie:extract", settings.sie_extract_model), ("offline:regex", None),
     ]
-    assert "unsupported schema" in attempts[0]["error"]
-    assert "TimeoutError" in attempts[1]["error"]
-    assert "empty" in attempts[2]["error"]
+    assert "TimeoutError" in attempts[0]["error"]
+    assert "empty" in attempts[1]["error"]
+    assert "unsupported schema" in attempts[2]["error"]
     assert "error" not in attempts[3]
 
 
@@ -86,7 +86,7 @@ def test_bill_tables_skip_gliner_and_cast_formatted_amounts(monkeypatch):
             }), Usage()
 
     monkeypatch.setattr("app.llm.registry.resolve", lambda spec: (FakeClient(), "fake"))
-    bill, attempts = extract.structured("Bill", extract.BillExtract, extract.parse_bill)
+    bill, attempts = extract.structured("Freight | 18,400.00", extract.BillExtract, extract.parse_bill)
     assert bill.lines[0].amount == Decimal("18400.00")
     assert len(attempts) == 1
     assert attempts[0]["model"] == f"sie:{settings.sie_extract_llm_model}"
@@ -94,6 +94,10 @@ def test_bill_tables_skip_gliner_and_cast_formatted_amounts(monkeypatch):
 
 def test_flat_truck_span_recovers_full_identifier_from_read_text(monkeypatch):
     monkeypatch.setattr(settings, "offline_mode", "0")
+    def unavailable(*args):
+        raise TimeoutError("unavailable")
+
+    monkeypatch.setattr(extract, "complete_json_with_fallback", unavailable)
     monkeypatch.setattr(extract.sie, "extract", lambda *args: {
         "lr_no": "458821", "truck_no": "12-AB 1234",
     })
@@ -101,7 +105,7 @@ def test_flat_truck_span_recovers_full_identifier_from_read_text(monkeypatch):
         "LR No 458821\nTruck MH 12-AB 1234", ExtractedLR, extract.parse_lr,
     )
     assert value.truck_no == "MH 12-AB 1234"
-    assert len(attempts) == 1
+    assert attempts[-1]["engine"] == "sie:extract"
 
 
 @pytest.mark.parametrize(("raw", "safe"), [

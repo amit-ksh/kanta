@@ -88,7 +88,8 @@ def test_decision_falls_back_when_llm_changes_amount(monkeypatch, amount):
     expected = decide.rule_decision(row)
 
     def draft(system, user, schema, *_):
-        assert expected.explanation not in user
+        assert expected.explanation in user
+        assert "R-RATE-01" not in user
         return schema(lines=[{
             "line_id": "1", "verdict": "REDUCE", "confidence": 1,
             "explanation": f"The contract sets a rate of {amount} for the ₹20,000.00 freight charge.",

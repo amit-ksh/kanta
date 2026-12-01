@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     llm_decide_model: str = f"sie:{SIE_CHAT_DEFAULT}"
     llm_reply_model: str = f"sie:{SIE_CHAT_DEFAULT}"
-    decide_engine: Literal["llm", "gliner-decide", "rules"] = "llm"
+    decide_engine: Literal["llm", "gliner-decide", "rules", "template"] = "llm"
     match_rerank: bool = True
     model_timeout_s: PositiveFloat = 60
     llm_fallback_model: str = ""

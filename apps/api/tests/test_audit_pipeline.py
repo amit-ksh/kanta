@@ -8,7 +8,6 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.pool import StaticPool
 
 from app import ingest
 from app.cli import main
@@ -32,8 +31,7 @@ from app.state import IllegalTransitionError
 
 @pytest.fixture
 def audit_db(tmp_path, monkeypatch):
-    engine = create_engine("sqlite://", poolclass=StaticPool,
-                           connect_args={"check_same_thread": False})
+    engine = create_engine(f"sqlite:///{tmp_path / 'audit.sqlite3'}")
     Base.metadata.create_all(engine)
     monkeypatch.setitem(SessionLocal.kw, "bind", engine)
     monkeypatch.setattr(settings, "offline_mode", "1")
@@ -169,7 +167,8 @@ def test_cli_case_with_sidecar(audit_db, tmp_path, monkeypatch, capsys):
     assert result.needs_human_approval
 
 
-def test_online_uses_perception_ignores_sidecars_and_blocks_unsafe_replies(audit_db, tmp_path, monkeypatch):
+@pytest.mark.parametrize("draft_kind", ["payment_promise", "hindi_greeting_typo"])
+def test_online_uses_perception_ignores_sidecars_and_blocks_unsafe_replies(audit_db, tmp_path, monkeypatch, draft_kind):
     bill = tmp_path / "invoice.pdf"
     bill.write_bytes(b"raw pdf")
     sidecar = tmp_path / "_sidecar"
@@ -181,7 +180,7 @@ def test_online_uses_perception_ignores_sidecars_and_blocks_unsafe_replies(audit
 
     def read(raw):
         assert raw == b"raw pdf"
-        return "Online invoice text"
+        return "Online invoice text\nFreight | LR 458821 | 18,400.00"
 
     def classify(text, labels):
         classified.append(text)
@@ -195,18 +194,23 @@ def test_online_uses_perception_ignores_sidecars_and_blocks_unsafe_replies(audit
     class FakeClient:
         def complete_json(self, system, user, schema, model):
             if schema.__name__ == "BillExtract":
-                assert user == "Online invoice text"
+                assert user.startswith("Online invoice text\n")
                 return schema(lines=[{
                     "charge_type": "freight", "amount": "18400", "lr_no": "458821",
                 }]), Usage()
             if schema.__name__ == "Decisions":
-                return schema(lines=json.loads(user)["decisions"]), Usage()
+                return schema(lines=[
+                    {**line, "explanation": line["verified_explanation"], "confidence": 1}
+                    for line in json.loads(user)
+                ]), Usage()
+            if draft_kind == "hindi_greeting_typo":
+                return schema(bodies=["नमसते,\n" + json.loads(user)[0]]), Usage()
             return schema(bodies=["We will pay you tomorrow."]), Usage()
 
     monkeypatch.setattr(sie, "doc_to_markdown", read)
     monkeypatch.setattr(sie, "classify", classify)
     monkeypatch.setattr(sie, "pii", lambda body: [])
-    monkeypatch.setattr(sie, "translate", lambda text, lang: "नमस्ते")
+    monkeypatch.setattr(sie, "translate", lambda *a: pytest.fail("Translation was called"))
     monkeypatch.setattr(sie, "guard", guard)
     monkeypatch.setattr("app.llm.registry.resolve", lambda spec: (FakeClient(), "fake"))
     result = audit_documents([InputDoc(path=str(bill))], "+919800001204")
@@ -215,6 +219,7 @@ def test_online_uses_perception_ignores_sidecars_and_blocks_unsafe_replies(audit
     assert result.lines[0].verdict == Verdict.APPROVE
     assert len(guarded) == 1
     assert "₹18,400.00" in guarded[0]
+    assert guarded[0].startswith("नमस्ते,\n") == (draft_kind == "hindi_greeting_typo")
     assert result.messages[0].guard_reasons == ["test_rejection"]
     assert not result.messages[0].guard_passed
 

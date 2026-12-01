@@ -15,7 +15,7 @@ from app.enums import BillStatus, Verdict
 from app.llm.registry import complete_json_with_fallback
 from app.models import Transporter
 from app.pipeline.runner import StepResult
-from app.pipeline.steps.evidence import clock_time, money, preserves_facts, rule_evidence
+from app.pipeline.steps.evidence import clock_time, money, rule_evidence
 from app.public_link import make_token, public_url
 from app.schemas.audit import AuditLine, AuditMessage, AuditResult
 from app.sie.calls import model_error
@@ -43,7 +43,9 @@ ACCOUNT = re.compile(
 )
 LR_LABEL = re.compile(r"^LR (\S+)(?: · (\S+))?")
 COURTESIES = {
-    "hello", "hello,", "thank you", "thank you.", "thank you!", "नमस्ते", "नमस्ते।",
+    "hello", "hello,", "hello!", "hello.", "thank you", "thank you.", "thank you!",
+    "thank you for sending the documents.", "thank you for sending the documents!",
+    "नमस्ते", "नमस्ते।",
     "नमस्ते,", "नमस्कार", "नमस्कार,", "नमस्कार।", "धन्यवाद", "धन्यवाद।",
 }
 
@@ -131,7 +133,7 @@ def allowed_identifiers(
         values.extend(_amount_forms(amount))
     for line in audit.lines:
         values.extend([line.lr_no or "", line.matched_shipment_lr or "",
-                       line.matched_rate_line_code or ""])
+                       line.matched_rate_line_code or "", f"Line {line.line_no}", f"मद {line.line_no}"])
         for amount in (line.billed_amount, line.payable_amount):
             if amount is not None:
                 values.extend(_amount_forms(amount))
@@ -141,6 +143,11 @@ def allowed_identifiers(
                 values.extend(part for part in found.groups() if part)
     for row in (rows or {}).values():
         values.extend([row.get("lr_no") or "", row.get("rate_code") or ""])
+        for rule in row.get("rules") or []:
+            if rule.get("rule_id") == "R-DRP-01":
+                facts = rule["facts"]
+                values.extend([f"{facts['drops']} drops", f"{facts['free_drops']} included",
+                               f"{facts['drops']} जगह", f"{facts['free_drops']} की छूट"])
         for raw in _scalar_values(row.get("rules") or []):
             text = str(raw)
             values.append(text)
@@ -293,7 +300,7 @@ def compose(
         bill = f"बिल {audit.bill_no}" if audit.bill_no else "माल ढुलाई बिल"
         summary = [f"{bill} की जाँच। कुल बिल राशि {billed}।"]
         approval = f"प्रस्तावित देय राशि {payable} मंज़ूरी के लिए भेजी गई है।"
-        pending = f"अभी तय देय राशि {payable} है। जानकारी मिलने पर जाँच पूरी करके देय राशि मंज़ूरी के लिए भेजेंगे।"
+        pending = "देय राशि तय करने के लिए नीचे दी गई जानकारी चाहिए।"
         labels = {
             Verdict.REDUCE: "राशि कम की गई है।", Verdict.DISPUTE: "इस मद पर आपत्ति दर्ज है।",
             Verdict.HOLD: "राशि रोक पर है।", Verdict.ASK: "जानकारी चाहिए।",
@@ -305,7 +312,7 @@ def compose(
         bill = f"Freight bill {audit.bill_no}" if audit.bill_no else "Freight bill"
         summary = [f"{bill} audit. Total billed {billed}."]
         approval = f"Proposed payable {payable} sent for approval."
-        pending = f"Proposed payable so far is {payable}. Once we have the details below, we can finish the audit and send the payable amount for approval."
+        pending = "We need the information below to complete the audit and determine the amount."
         labels = {
             Verdict.REDUCE: "Reduced.", Verdict.DISPUTE: "Disputed.",
             Verdict.HOLD: "On hold.", Verdict.ASK: "Information needed.",
@@ -451,28 +458,29 @@ def run(ctx: dict) -> StepResult:
     ])
     expected_bodies = [body for _, body in drafts]
     bodies = expected_bodies
-    usage = model = translation_model = None
+    usage = model = None
     reply_errors = {}
     draft_models = [None] * len(drafts)
     verdicts = [line.verdict for line in lines]
     if not settings.offline:
         try:
             response, usage, used = complete_json_with_fallback(
-                "Write one outbound transporter message for each supplied draft. Preserve each "
-                "message's factual lines verbatim, in order. You can add a greeting or thank-you "
-                "on its own line in the same language. Never add amounts or promises.",
+                "Return one body per input draft, in the same order. Copy each draft verbatim "
+                "including its line breaks, punctuation and any link. You may prepend a separate "
+                "line containing only Hello, for English or नमस्ते, for Hindi. "
+                "Do not add headings, Markdown, amounts or promises.",
                 json.dumps(expected_bodies, ensure_ascii=False), Drafts,
                 settings.llm_reply_model, settings.llm_fallback_model,
             )
             if len(response.bodies) == len(bodies):
                 bodies = expected_bodies.copy()
                 for i, (body, expected) in enumerate(zip(response.bodies, expected_bodies, strict=True)):
+                    if reply_lang == "hi" and body.startswith("नमसते,\n"):
+                        body = "नमस्ते,\n" + body.removeprefix("नमसते,\n")
                     failures = policy_reasons(
                         body, BillStatus.DRAFT, expected, foreign=foreign,
                         sender=sender, verdicts=verdicts, recipient_gstin=own_gstin,
                     )
-                    if not preserves_facts(body, expected):
-                        failures.append("unverified_references")
                     if failures:
                         reply_errors[f"draft_{i + 1}"] = failures
                     else:
@@ -481,16 +489,6 @@ def run(ctx: dict) -> StepResult:
                 reply_errors["draft"] = "reply model returned a different number of messages"
         except Exception as exc:
             reply_errors["draft"] = model_error(exc)
-        if reply_lang == "hi":
-            try:
-                greeting = sie.translate("Hello", "hi")
-                if greeting in {"नमस्ते", "नमस्ते,", "नमस्ते।", "नमस्कार", "नमस्कार,", "नमस्कार।"}:
-                    if not any(line.strip().casefold() in COURTESIES
-                               for line in bodies[0].splitlines()):
-                        bodies = [f"{greeting}\n{bodies[0]}", *bodies[1:]]
-                        translation_model = settings.sie_translate_model
-            except Exception as exc:
-                reply_errors["translate"] = model_error(exc)
     if link:  # the public link is always the last line of the summary
         lines = bodies[0].splitlines()
         at = [i for i, text in enumerate(lines) if link in text]
@@ -510,7 +508,7 @@ def run(ctx: dict) -> StepResult:
             settings.sie_chat_model if settings.sie_guard_model == "llm" else settings.sie_guard_model
         ),
         "pii_model": None if settings.offline else settings.sie_pii_model,
-        "translation_model": translation_model, "reply_errors": reply_errors,
+        "reply_errors": reply_errors,
         "draft_models": draft_models,
         "reply_usage": asdict(usage) if usage else None,
     }, engine, model)

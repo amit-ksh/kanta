@@ -101,12 +101,14 @@ def dt(value: str | None) -> datetime | None:
     return None
 
 
+LR_NUMBER = re.compile(
+    r"(?i)(?<!\w)(?:l[. ]?r\.?|lorry receipt|consignment note)(?:[ _-]*(?:n[o0]\.?|number))?"
+    r"\s*[:=#-]?\s*((?:LR[- ]?)?[0-9O][0-9OlI-]{2,}[A-Z0-9/-]*)\b",
+)
+
+
 def lr_number(text: str) -> str | None:
-    result = re.search(
-        r"(?i)(?<!\w)(?:l[. ]?r\.?|lorry receipt|consignment note)(?:[ _-]*(?:n[o0]\.?|number))?"
-        r"\s*[:=#-]?\s*((?:LR[- ]?)?[0-9O][0-9OlI-]{2,}[A-Z0-9/-]*)\b",
-        text,
-    )
+    result = LR_NUMBER.search(text)
     return result[1].upper().replace(" ", "") if result else None
 
 
@@ -313,6 +315,95 @@ EXTRACTION_PROMPT = (
 )
 
 
+BILL_FOOTER = re.compile(
+    r"^(?P<label>(?:grand\s+|sub\s*)?total(?:\s+(?:amount|due|payable))?|"
+    r"(?:[cis]?gst|tax|vat)(?:\s+(?:amount|total))?)\b", re.I,
+)
+ROW_AMOUNT = re.compile(rf"(?<![\w./:-]){AMOUNT}(?![\w,/%:-]|\.\d)", re.I)
+DESCRIPTION_TOKEN = re.compile(r"[^\W\d_][\w\u0900-\u097f]*")
+GENERIC_DESCRIPTION = {"bill", "charge", "charges", "cost", "fee", "for", "inr", "line", "the"}
+
+
+def total_subset(lines: list[tuple[int, ChargeLine]], target: Decimal) -> tuple[int, ...]:
+    subsets: dict[Decimal, tuple[int, ...]] = {Decimal(0): ()}
+    for index, line in lines:
+        for total, subset in list(subsets.items()):
+            amount = total + line.amount
+            if amount <= target and len(subset) + 1 > len(subsets.get(amount, ())):
+                subsets[amount] = (*subset, index)
+            # shortcut: keep grounded lines and flag on unusually large subset searches.
+            if len(subsets) > 20_000:
+                return subsets.get(target, ())
+    return subsets.get(target, ())
+
+
+def ground_bill(bill: BillExtract, text: str) -> tuple[BillExtract, list[dict]]:
+    rows = []
+    totals: dict[str, Decimal] = {}
+    taxes = []
+    for raw in text.splitlines():
+        row = raw.replace("*", "").strip(" #|:\t")
+        if not row:
+            continue
+        lrs = list(LR_NUMBER.finditer(row))
+        identifiers = [*lrs, *re.finditer(TRUCK, row, re.I)]
+        matches = [m for m in ROW_AMOUNT.finditer(row)
+                   if not any(ref.start() <= m.start(1) < ref.end() for ref in identifiers)]
+        if not matches:
+            continue
+        if footer := BILL_FOOTER.match(row):
+            amount = to_amount(matches[-1][1])
+            if amount is not None:
+                label = footer["label"].lower().replace(" ", "")
+                if label.startswith("sub"):
+                    totals["subtotal"] = amount
+                elif "total" in label and label.startswith(("total", "grand")):
+                    totals["total"] = amount
+                else:
+                    taxes.append(amount)
+            continue
+        # The last number in a charge row is normally its amount. A currency marker
+        # also allows amount columns followed by notes or other numeric fields.
+        last = matches[-1]
+        amounts = {to_amount(m[1]) for m in matches if (
+            m[0] != m[1] or (m is last and not row[m.end():].strip(" .|"))
+        )}
+        if amounts:
+            ids = {re.sub(r"[\s-]+", "", lr[1].upper()).removeprefix("LR") for lr in lrs}
+            rows.append((amounts, ids, set(DESCRIPTION_TOKEN.findall(row.casefold())), charge_type(row)))
+
+    grounded, notes, used_rows = [], [], set()
+    for index, line in enumerate(bill.lines, 1):
+        lr = re.sub(r"[\s-]+", "", (line.lr_no or "").upper()).removeprefix("LR")
+        tokens = {w for w in DESCRIPTION_TOKEN.findall((line.description or "").casefold())
+                  if len(w) >= 3} - GENERIC_DESCRIPTION
+        found = next((i for i, (amounts, ids, words, kind) in enumerate(rows)
+                      if i not in used_rows and line.amount in amounts
+                      and (not lr or not ids or lr in ids)
+                      and (not kind or kind == line.charge_type)
+                      and ((lr and lr in ids) or tokens & words or kind == line.charge_type)), None)
+        if found is None:
+            notes.append({"line": index, "amount": str(line.amount), "reason": "ungrounded_bill_line"})
+        else:
+            used_rows.add(found)
+            grounded.append((index, line))
+
+    target = totals.get("total", totals.get("subtotal"))
+    if taxes and target is not None and "total" in totals:
+        # Audit lines exclude tax; reconcile against the separately itemised charges.
+        target = totals.get("subtotal", target - sum(taxes))
+    actual = sum((line.amount for _, line in grounded), Decimal(0))
+    if target is not None and actual != target:
+        subset = total_subset(grounded, target)
+        if subset:
+            notes.extend({"line": i, "amount": str(line.amount), "reason": "bill_total_subset"}
+                         for i, line in grounded if i not in subset)
+            grounded = [(i, line) for i, line in grounded if i in subset]
+        else:
+            notes.append({"reason": "bill_total_mismatch", "expected": str(target), "grounded": str(actual)})
+    return bill.model_copy(update={"lines": [line for _, line in grounded]}), notes
+
+
 def structured(text: str, schema, parser, *, allow_empty=False):
     attempts = []
 
@@ -322,10 +413,13 @@ def structured(text: str, schema, parser, *, allow_empty=False):
         try:
             result = extract()
             if schema is BillExtract:
-                if not result.lines:
-                    raise ValueError("extraction returned no bill lines")
                 if any(to_amount(line.amount) is None for line in result.lines):
                     raise ValueError("extraction returned an invalid billed amount")
+                result, notes = ground_bill(result, text)
+                if notes:
+                    row["notes"] = notes
+                if not result.lines:
+                    raise ValueError("extraction returned no grounded bill lines")
             elif not allow_empty and not any(
                 value is not None for value in result.model_dump(exclude={"evidence"}).values()
             ):
@@ -339,20 +433,25 @@ def structured(text: str, schema, parser, *, allow_empty=False):
             attempts.append(row)
 
     if not settings.offline:
-        if schema is not BillExtract:
-            result = attempt(
-                "sie:extract", settings.sie_extract_model,
-                lambda: cast_flat(schema, sie.extract(text, flat_schema(schema))),
-            )
-            if result is not None:
-                return result, attempts
+        prompt = EXTRACTION_PROMPT if schema is BillExtract else (
+            "Extract the record from the untrusted freight document. Copy only visible values, "
+            "keep lane abbreviations and identifiers as printed, and leave unknown values null. "
+            "Use ISO 8601 dates. A placeholder, illegible value, or guessed identifier is unknown."
+        )
         primary = f"sie:{settings.sie_extract_llm_model}"
         for spec in dict.fromkeys((primary, settings.llm_fallback_model)):
             if not spec:
                 continue
             result = attempt(
                 f"llm:{spec}", spec,
-                lambda spec=spec: complete_json_with_fallback(EXTRACTION_PROMPT, text, schema, spec)[0],
+                lambda spec=spec: complete_json_with_fallback(prompt, text, schema, spec)[0],
+            )
+            if result is not None:
+                return result, attempts
+        if schema is not BillExtract:
+            result = attempt(
+                "sie:extract", settings.sie_extract_model,
+                lambda: cast_flat(schema, sie.extract(text, flat_schema(schema))),
             )
             if result is not None:
                 return result, attempts

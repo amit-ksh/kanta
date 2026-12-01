@@ -1,6 +1,7 @@
 
 import re
 from datetime import datetime, timedelta
+from unicodedata import normalize as normalize_unicode
 
 from rapidfuzz import fuzz
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from app.db import SessionLocal
 from app.enums import MatchBand
 from app.models import RateContract, RateLine, Shipment
 from app.pipeline.runner import StepResult
+from app.pipeline.steps.extract import parse_lr
 from app.schemas.core import EvidenceRef, MatchCandidate, MatchResult
 from app.sie.calls import model_error
 from app.sie.client import sie
@@ -27,6 +29,10 @@ def normalize_lr(value: str | None) -> str:
 
 def norm(value: str) -> str:
     return re.sub(r"[\W_]+", "", value.casefold())
+
+
+def exact_route_key(value: str) -> str:
+    return re.sub(r"[\s_\u2010-\u2015-]+", "", normalize_unicode("NFC", value).casefold())
 
 
 def rate_label(rate: RateLine) -> str:
@@ -140,8 +146,10 @@ def score_line(session, scope, rates, shipments, line, ctx, errors):
             return [candidate(ship, 0.98)], ship, shipment_rate(ship, rates), evidence, "code", None
 
     queries = []
+    routes_with_vehicle = []
     route_query = None
-    for hint in [line, *refs]:
+    printed = [parse_lr(ref["text"]).model_dump() for ref in refs if ref.get("text")]
+    for hint in [line, *refs, *printed]:
         origin = hint.get("lane_from") or hint.get("origin")
         dest = hint.get("lane_to") or hint.get("destination")
         vehicle = hint.get("vehicle_type") or line.get("vehicle_type")
@@ -149,11 +157,25 @@ def score_line(session, scope, rates, shipments, line, ctx, errors):
             route = f"{origin}-{dest} {vehicle or ''}".strip()
             queries.append(route)
             route_query = route_query or route
+            if vehicle and hint in printed:
+                routes_with_vehicle.append(route)
         if description := hint.get("text") or hint.get("description"):
             queries.append(description[:400])
     vehicle = line.get("vehicle_type") or next(
         (r["vehicle_type"] for r in refs if r.get("vehicle_type")), "",
     )
+    exact_rates = {}
+    for rate in rates:
+        aliases = {exact_route_key(value) for value in [
+            rate_label(rate), *(f"{alias} {rate.vehicle_type}" for alias in rate.aliases),
+        ]}
+        for route in routes_with_vehicle:
+            if exact_route_key(route) in aliases:
+                exact_rates[rate.id] = (rate, route)
+                break
+    if len(exact_rates) == 1:
+        rate, route = next(iter(exact_rates.values()))
+        return [candidate(rate, 1)], None, rate, evidence, "code", route
     candidates, engine = rank_rates(session, scope, rates, queries, vehicle, errors)
     candidates = sorted(candidates, key=lambda c: c.score, reverse=True)[:5]
     if len(candidates) > 1 and candidates[0].score - candidates[1].score < 0.03:

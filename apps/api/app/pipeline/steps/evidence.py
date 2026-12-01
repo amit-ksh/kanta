@@ -2,26 +2,69 @@
 
 import re
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from unicodedata import decimal
 
-from app.pipeline.steps.extract import IST
+from app.pipeline.steps.extract import IST, decimal_text, dt
 
-# Keep connected identifiers, dates, times and grouped amounts intact.
+# Keep connected identifiers intact, and compare dates, currency and durations by value.
 TOKEN = re.compile(r"[+-]?[^\W_]+(?:[./:_-][^\W_]+|(?<=\d),(?=\d)\d+)*")
-TAGGED_ID = re.compile(
-    r"(?i:\b(?:LR|rate code|bill no\.?)\s*[:#]?\s+)([A-Z][A-Z0-9_/-]+)\b"
+NUMBER = r"[+-]?\d+(?:,\d+)*(?:\.\d+)?"
+CURRENCY = re.compile(rf"(?:(?:₹|\bINR\b|\bRs\.?)\s*({NUMBER})|({NUMBER})\s+rupees?\b)", re.I)
+HOURS = re.compile(rf"(?<![\w./:-])({NUMBER})\s*(?:h(?:ours?)?\b|घंटे|घंटा)", re.I)
+DATE_TIME = re.compile(
+    r"(?<![\w/])(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{4})"
+    r"(?:[ T](?:at\s+)?\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:?\d{2}|Z)?)?(?![\w/])",
+    re.I,
 )
-CURRENCY = re.compile(r"(?:₹|\bINR\b|\bRs\.?)\s*([+-]?\d[\d,]*(?:\.\d+)?)", re.I)
+LR_ID = re.compile(
+    r"\b(?i:LR)(?:\s*[:#-]\s*|\s+)(?:(?i:LR)[ -]?)?"
+    r"([A-Z0-9][A-Z0-9_/-]*\d[A-Z0-9_/-]*|\d|[A-Z]{2,})\b",
+    re.I,
+)
+TAGGED_ID = re.compile(r"(?i:\b(?:rate code|bill no\.?)\s*[:#]?\s+)([A-Z][A-Z0-9_/-]+)\b")
 
 
-def fact_references(text: str) -> set[tuple[str, str]]:
-    return (
-        {("reference", token) for token in TOKEN.findall(text)
-         if any(char.isdecimal() for char in token)
-         or (token.isupper() and any(char in token for char in "-_/"))}
-        | {("reference", token) for token in TAGGED_ID.findall(text)}
-        | {("amount", token.rstrip(",")) for token in CURRENCY.findall(text)}
-    )
+def number_value(value: str) -> Decimal | str:
+    try:
+        return Decimal(decimal_text(value))
+    except (InvalidOperation, ValueError):
+        return value
+
+
+def fact_references(text: str) -> set[tuple[str, Decimal | str]]:
+    text = "".join(str(decimal(char)) if char.isdecimal() else char for char in text)
+    references = set()
+    for pattern, label in ((DATE_TIME, "date"), (CURRENCY, "amount"), (HOURS, "hours"), (LR_ID, "lr")):
+        for found in pattern.finditer(text):
+            token = next((part for part in found.groups() if part), found[0])
+            if label == "date":
+                stamp = dt(token.replace(" at ", " ")) if ":" in token else dt(token)
+                value = stamp.astimezone(IST).isoformat() if stamp else token
+                # A date without a time carries less information than a timestamp.
+                if ":" not in token and stamp:
+                    value = stamp.date().isoformat()
+            elif label == "lr":
+                if not (token.isupper() or any(char.isdecimal() for char in token)):
+                    continue
+                value = token.upper()
+            else:
+                value = number_value(token)
+            references.add((label, value))
+        text = pattern.sub(
+            lambda m, label=label: " " if label != "lr" or m[1].isupper() or any(c.isdecimal() for c in m[1])
+            else m[0],
+            text,
+        )
+    references.update(("reference", token.upper()) for token in TAGGED_ID.findall(text))
+    for token in TOKEN.findall(text):
+        if re.fullmatch(NUMBER, token):
+            references.add(("number", number_value(token)))
+        elif any(char.isdecimal() for char in token) or (
+            token.isupper() and any(char in token for char in "-_/")
+        ):
+            references.add(("reference", token.upper()))
+    return references
 
 
 def preserves_facts(text: str, source: str) -> bool:
