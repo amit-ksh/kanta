@@ -12,6 +12,7 @@ import type { Bill, Verdict } from "@/lib/mock";
 import { ApproveDialog } from "./ApproveDialog";
 import { EvidenceViewer } from "./EvidenceViewer";
 import { LineOverrideForm } from "./LineOverrideForm";
+import { MessagesPanel } from "./MessagesPanel";
 
 export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill }) {
   const t = useTranslations();
@@ -26,15 +27,8 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
   const [help, setHelp] = useState(false);
   const [approval, setApproval] = useState(false);
   const [seek, setSeek] = useState(0);
-  const storageKey = `freight-audit:human:${bill.id}:${bill.run_id ?? ""}`;
-  const [human, setHuman] = useState<number[]>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-      return Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n)) : [];
-    } catch {
-      return [];
-    }
-  });
+  const overrides = bill.overrides ?? [];
+  const lastOverride = (lineNo: number) => overrides.findLast((item) => item.line_no === lineNo);
   const submit = useSubmitApproval();
   const billReady = !sample && lines.length > 0;
   const pending = bill.status === "PENDING_APPROVAL";
@@ -102,7 +96,7 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
   return (
     <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="flex min-w-0 flex-col gap-4 border-b bg-muted p-4 lg:border-r lg:border-b-0" aria-label={t("audit.evidence")}>
-        <EvidenceViewer documents={documents} docId={docId}
+        <EvidenceViewer documents={documents} transcripts={bill.transcripts ?? undefined} docId={docId}
           onSelect={(id) => { setLocation({ id }); setSeek((n) => n + 1); }}
           refs={location?.ref ? [location.ref, ...refs.filter((ref) => ref !== location.ref)] : refs}
           selectedRef={selectedRef} runId={bill.run_id} sample={!!sample} seekKey={String(seek)} />
@@ -152,13 +146,15 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
                           onClick={(event) => { event.stopPropagation(); selectLine(item); }}>
                           {charge(item)}
                         </button>
-                        {(why || !!item.rule_ids?.length) && <p className="line-clamp-1 text-xs text-muted-foreground">
-                          <span className="font-mono">{item.rule_ids?.join(" · ")}</span>{item.rule_ids?.length && why ? " · " : ""}{why}
-                        </p>}
+                        {(why || !!item.rule_ids?.length) && <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          {item.rule_ids?.slice(0, 2).map((id) => <span key={id} className="shrink-0 bg-card px-1 font-mono text-[11px]">{id}</span>)}
+                          {(item.rule_ids?.length ?? 0) > 2 && <span className="shrink-0 font-mono text-[11px]" title={item.rule_ids?.join(" · ")}>+{item.rule_ids!.length - 2}</span>}
+                          <span className="line-clamp-1">{why}</span>
+                        </div>}
                       </TableCell>
                       <TableCell>
                         <VerdictChip verdict={item.verdict.toLowerCase() as Verdict} />
-                        {human.includes(item.line_no) && <MetaLabel as="p" className="mt-1">{t("audit.human")}</MetaLabel>}
+                        {!!lastOverride(item.line_no) && <MetaLabel as="p" className="mt-1">{t("audit.human")}</MetaLabel>}
                       </TableCell>
                       <TableCell><ConfidenceBar value={item.match_score ?? null} /></TableCell>
                       <TableCell><Money value={item.payable_amount == null ? null : Number(item.payable_amount)} billed={Number(item.billed_amount)} decimals /></TableCell>
@@ -171,6 +167,13 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
           {line && (
             <div className="space-y-3 border-b bg-muted px-4 py-3 text-sm">
               {reason(line) && <p className="wrap-break-word">{reason(line)}</p>}
+              {lastOverride(line.line_no) && (
+                <p className="border-l-[3px] border-foreground pl-3 text-xs">
+                  <MetaLabel className="mr-2">{t("audit.human")}</MetaLabel>
+                  {t("audit.overrideBy", { name: lastOverride(line.line_no)?.by ?? t("common.unknown"), verdict: t(`verdict.${lastOverride(line.line_no)!.verdict.toLowerCase()}`) })}
+                  {" · "}{lastOverride(line.line_no)?.note}
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {line.matched_rate_line_code && <span>
                   <MetaLabel className="mr-2">{t("audit.matchedRate")}</MetaLabel><code>{line.matched_rate_line_code}</code>
@@ -195,40 +198,12 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
               )}
               {canEdit && editing && <LineOverrideForm key={line.line_no} billId={bill.id} line={line}
                 preset={editing.verdict} onClose={() => setEditing(null)} onSaved={() => {
-                  const updated = [...new Set([...human, line.line_no])];
-                  setHuman(updated);
-                  try {
-                    localStorage.setItem(storageKey, JSON.stringify(updated));
-                  } catch {
-                    // The marker is kept in memory if storage is unavailable.
-                  }
                   setEditing(null);
                   requestAnimationFrame(() => document.getElementById(`audit-line-${line.line_no}`)?.focus());
                 }} />}
             </div>
           )}
-          <section className="p-4" aria-labelledby="audit-messages">
-            <h2 id="audit-messages" className="font-display text-xl">{t("audit.messages")}</h2>
-            {!bill.messages?.length ? <p className="mt-2 text-sm text-muted-foreground">{t("audit.noMessages")}</p> : (
-              <ul className="mt-2 divide-y border-y">
-                {bill.messages.map((message, i) => (
-                  <li key={i} className="py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <MetaLabel>{t(`audit.messageKind.${message.kind}`)}</MetaLabel>
-                      <MetaLabel>{t(`audit.messageLanguage.${message.lang}`)}</MetaLabel>
-                      <MetaLabel className={message.guard_passed ? "text-approve" : "text-dispute"}>
-                        {t(message.guard_passed ? "audit.guardPassed" : "audit.guardBlocked")}
-                      </MetaLabel>
-                    </div>
-                    {!!message.guard_reasons?.length && <ul className="mt-1 list-inside list-disc text-xs text-muted-foreground">
-                      {message.guard_reasons.map((item, i) => <li key={i}>{item}</li>)}
-                    </ul>}
-                    <p lang={message.lang} className="mt-2 whitespace-pre-wrap text-sm">{message.body}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <MessagesPanel messages={bill.messages ?? []} canRelease={!sample} />
         </div>
 
         <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t-2 border-foreground bg-background px-4 py-3">

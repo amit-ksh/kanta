@@ -17,6 +17,23 @@ type StepEvent = {
 };
 type RunEvent = StepEvent | { type: "run"; status: "ok" | "failed" };
 
+/** One model call inside a step (A4 adds `calls` to each step's output). */
+export type StepCall = {
+  capability?: string;
+  engine?: string;
+  model?: string | null;
+  latency_ms?: number | null;
+  ok?: boolean;
+  error?: string | null;
+  input_preview?: string | null;
+  output_preview?: string | null;
+};
+
+export const callsOf = (output: unknown): StepCall[] => {
+  const calls = (output as { calls?: unknown } | null | undefined)?.calls;
+  return Array.isArray(calls) ? calls.filter((call): call is StepCall => typeof call === "object" && call !== null) : [];
+};
+
 export type RunStep = TraceStepData & {
   status?: StepEvent["status"];
   model?: string | null;

@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { Button } from "@/components/ui/button";
 import { useRunEvents, type RunStep } from "@/hooks/use-run-events";
+import type { TranscriptOut, TranscriptSpan } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { DataProblem, DataSkeleton } from "./QueryState";
 
 type Segment = { text: string; start: number; end: number };
@@ -21,8 +23,13 @@ function transcriptOf(steps: RunStep[], id: string): Transcript | undefined {
   return extracted?.refs?.find((ref) => ref.evidence?.evidence_id === id);
 }
 
-export default function AudioEvidence({ url, runId, docId, lang, start, end, seekKey }: {
+type Span = { text: string; start: number | null; end: number | null };
+const spans = (items?: TranscriptSpan[]): Span[] =>
+  (items ?? []).filter((item) => item.text).map((item) => ({ text: item.text, start: item.t_start, end: item.t_end }));
+
+export default function AudioEvidence({ url, transcript: stored, runId, docId, lang, start, end, seekKey }: {
   url: string;
+  transcript?: TranscriptOut;
   runId?: string | null;
   docId: string;
   lang?: string | null;
@@ -37,8 +44,13 @@ export default function AudioEvidence({ url, runId, docId, lang, start, end, see
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { steps, done, error, retry } = useRunEvents(runId ?? undefined, { allowSample: false });
-  const transcript = transcriptOf(steps, docId);
+  const [time, setTime] = useState(0);
+  const words = spans(stored?.words);
+  const lines = spans(stored?.segments);
+  const timed = words.length ? words : lines;
+  // The run-event fallback only matters for an older API that sends no transcripts.
+  const { steps, done, error, retry } = useRunEvents(timed.length || stored?.text ? undefined : runId ?? undefined, { allowSample: false });
+  const transcript = timed.length || stored?.text ? undefined : transcriptOf(steps, docId);
 
   useEffect(() => {
     const element = host.current;
@@ -55,6 +67,8 @@ export default function AudioEvidence({ url, runId, docId, lang, start, end, see
     instance.on("play", () => setPlaying(true));
     instance.on("pause", () => setPlaying(false));
     instance.on("finish", () => setPlaying(false));
+    instance.on("timeupdate", (seconds) => setTime(seconds));
+    instance.on("interaction", (seconds) => setTime(seconds));
     instance.on("error", () => setFailed(true));
     void instance.load(url).catch((cause: Error) => {
       if (cause.name !== "AbortError") setFailed(true);
@@ -71,10 +85,16 @@ export default function AudioEvidence({ url, runId, docId, lang, start, end, see
     }
   }, [ready, start, seekKey]);
 
-  const inRange = (segment: Segment) =>
-    start != null && (end == null
-      ? segment.start <= start && start < segment.end
-      : segment.start < end && segment.end > start);
+  const inEvidence = (span: Span) => start != null && span.start != null && span.end != null &&
+    (end == null ? span.start <= start && start < span.end : span.start < end && span.end > start);
+  const active = (span: Span) => span.start != null && span.end != null && playing && span.start <= time && time < span.end;
+  const seekTo = (span: Span) => {
+    if (span.start != null && wave.current) {
+      wave.current.setTime(Math.max(0, Math.min(span.start, wave.current.getDuration())));
+      setTime(span.start);
+    }
+  };
+  const langAttr = lang === "mixed" ? undefined : lang ?? stored?.lang ?? undefined;
   return (
     <div className="space-y-3">
       {failed && <DataProblem message={t("fileError")} retry={() => {
@@ -93,14 +113,29 @@ export default function AudioEvidence({ url, runId, docId, lang, start, end, see
       </div>
       <div className="space-y-1">
         <p className="meta-label">{t("transcript")}</p>
-        {transcript?.segments?.length ? (
-          <p lang={lang === "mixed" ? undefined : lang ?? undefined} className="whitespace-pre-wrap text-sm">
-            {transcript.segments.map((segment, i) => inRange(segment)
-              ? <mark key={i} className="bg-[var(--evidence-fill)] text-foreground">{segment.text} </mark>
-              : <span key={i}>{segment.text} </span>)}
+        {timed.length ? (
+          <p lang={langAttr} className={cn("text-sm leading-7", langAttr === "hi" && "deva")}>
+            {timed.map((span, i) => {
+              const seekable = span.start != null;
+              const cls = cn(
+                "inline px-0.5 text-left",
+                seekable && "cursor-pointer hover:underline",
+                inEvidence(span) && "bg-[var(--evidence-fill)] shadow-[inset_0_-2px_0_var(--evidence-stroke)]",
+                active(span) && "bg-signal text-white",
+              );
+              return seekable
+                ? <button key={i} type="button" className={cls} aria-label={t("seekWord", { word: span.text })} onClick={() => seekTo(span)}>{span.text}{" "}</button>
+                : <span key={i} className={cls}>{span.text}{" "}</span>;
+            })}
+          </p>
+        ) : stored?.text ? (
+          <p lang={langAttr} className="whitespace-pre-wrap text-sm">{stored.text}</p>
+        ) : transcript?.segments?.length ? (
+          <p lang={langAttr} className="whitespace-pre-wrap text-sm">
+            {transcript.segments.map((segment, i) => <span key={i}>{segment.text} </span>)}
           </p>
         ) : transcript?.text ? (
-          <p lang={lang === "mixed" ? undefined : lang ?? undefined} className="whitespace-pre-wrap text-sm">{transcript.text}</p>
+          <p lang={langAttr} className="whitespace-pre-wrap text-sm">{transcript.text}</p>
         ) : error ? <DataProblem message={t("noTranscript")} retry={retry} />
           : done || !runId ? <p className="text-sm text-muted-foreground">{t("noTranscript")}</p> : <DataSkeleton rows={1} />}
       </div>

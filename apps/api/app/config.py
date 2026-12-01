@@ -55,6 +55,12 @@ class Settings(BaseSettings):
 
     upload_dir: str = "data/uploads"
     public_web_url: str = "http://localhost:3000"
+    public_link_secret: str = "dev-only-public-link-secret-change-me"
+    inbound_quiet_seconds: float = Field(default=15, ge=0)
+    public_upload_max_bytes: int = 15 * 1024 * 1024
+    # Our own company, allowed to appear in outgoing messages (optional).
+    company_name: str = ""
+    company_gstin: str = ""
 
     @property
     def offline(self) -> bool:

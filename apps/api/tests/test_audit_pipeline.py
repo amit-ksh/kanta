@@ -2,6 +2,7 @@
 import json
 import sys
 from decimal import Decimal
+from time import monotonic, sleep
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,7 @@ from openpyxl import Workbook
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.pool import StaticPool
 
+from app import ingest
 from app.cli import main
 from app.config import Settings, settings
 from app.db import SessionLocal
@@ -217,7 +219,9 @@ def test_online_uses_perception_ignores_sidecars_and_blocks_unsafe_replies(audit
     assert not result.messages[0].guard_passed
 
 
-def test_simulator_grouping_override_and_approval(audit_db, tmp_path):
+def test_simulator_grouping_override_and_approval(audit_db, tmp_path, monkeypatch):
+    monkeypatch.setenv("OFFLINE_MODE", "1")
+    monkeypatch.setattr(settings, "inbound_quiet_seconds", 0.15, raising=False)
     workbook = tmp_path / "bill.xlsx"
     make_excel(workbook, charge="Toll", truck="MH 12 AB 1234")
     assert parse_excel(workbook).lines[0].charge_type == "toll"
@@ -230,7 +234,10 @@ def test_simulator_grouping_override_and_approval(audit_db, tmp_path):
                      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         })
         assert second.status_code == 200
-        assert first.json()["run_id"] != second.json()["run_id"]
+        assert first.json()["status"] == second.json()["status"] == "queued"
+        assert first.json()["bill_id"] == second.json()["bill_id"]
+        assert first.json()["run_id"] == second.json()["run_id"]
+        wait_for_audit(client, first.json()["bill_id"])
         bills = client.get("/api/bills").json()
         assert len(bills) == 1
         url = f"/api/bills/{bills[0]['id']}"
@@ -240,14 +247,34 @@ def test_simulator_grouping_override_and_approval(audit_db, tmp_path):
         assert detail["lines"][0]["payable_amount"] is None
         assert len(detail["lines"][0]["match_candidates"]) == 2
         assert detail["reply_lang"] == "hi"
+        summary, question = detail["messages"]
+        assert summary["status"] == question["status"] == "sent"
+        assert summary["body"].splitlines()[-1].endswith(detail["public_url"])
+        assert all(part in question["body"] for part in ("LR 458821", "LR 458822", "MH12AB1234"))
+        token = detail["public_url"].rsplit("/", 1)[-1]
+        public = client.get(f"/api/public/bills/{token}").json()
+        assert public["reply_lang"] == "hi"
+        assert public["open_questions"] == 1
+        assert "458821" in public["lines"][0]["reason"]
+        assert client.get(f"/api/public/bills/{token}bad").status_code == 404
+        assert bills[0]["verdict_counts"] == dict(APPROVE=0, REDUCE=0, DISPUTE=0, HOLD=0, ASK=1)
+        assert bills[0]["open_questions"] == 1
+        assert bills[0]["reply_lang"] == "hi"
+        assert client.get("/api/transporters").json()[0]["code"] == "SRR"
         assert client.get(next(d["url"] for d in detail["documents"] if d["kind"] == "bill_excel")).content == workbook.read_bytes()
         assert detail["extracted_fields"][0]["evidence"]["evidence_id"]
         assert client.post(f"{url}/submit-approval").status_code == 409
         assert client.post(f"{url}/approve", json={"approver": "Controller"}).status_code == 409
         patch = client.patch(f"{url}/lines/1", json={
-            "verdict": "REDUCE", "payable_amount": "1500.00", "note": "Checked the toll receipt.",
+            "verdict": "REDUCE", "payable_amount": "1500.00", "note": "Checked the toll receipt.", "by": "Controller",
         })
         assert patch.json()["status"] == BillStatus.AUDITED
+        override, = patch.json()["overrides"]
+        assert {k: override[k] for k in ("line_no", "verdict", "payable_amount", "note", "by")} == {
+            "line_no": 1, "verdict": "REDUCE", "payable_amount": "1500.00",
+            "note": "Checked the toll receipt.", "by": "Controller",
+        }
+        assert "Checked the toll receipt" not in client.get(f"/api/public/bills/{token}").text
         assert client.post(f"{url}/submit-approval").json()["status"] == BillStatus.PENDING_APPROVAL
         before = client.get(f"/api/simulator/conversations/{phone}").json()
         assert {m["direction"] for m in before} == {"in", "out"}
@@ -256,9 +283,22 @@ def test_simulator_grouping_override_and_approval(audit_db, tmp_path):
         assert approval.json()["status"] == BillStatus.APPROVED
         after = client.get(f"/api/simulator/conversations/{phone}").json()
         assert len(after) == len(before) + 1
-        assert "₹1500.00" in after[-1]["body"]
+        assert after[-1]["status"] == "sent"
+        assert [m["seq"] for m in after] == sorted({m["seq"] for m in after})
+        assert next(m["attachment"] for m in after if m["attachment"])["name"] == "bill.xlsx"
+        assert "₹1,500.00" in after[-1]["body"]
         assert client.post(f"{url}/approve", json={"approver": "Controller"}).status_code == 409
     with SessionLocal() as session:
         assert session.scalar(select(func.count()).select_from(Approval)) == 1
         assert session.scalar(select(Approval.amount)) == Decimal("1500.00")
         assert session.scalar(select(LineOverride.before))["verdict"] == Verdict.ASK
+
+
+def wait_for_audit(client, bill_id):
+    """Wait for the debounced run to finish without touching the shared test DB meanwhile."""
+    deadline = monotonic() + 10
+    while monotonic() < deadline:
+        if ingest.idle():
+            return client.get(f"/api/bills/{bill_id}").json()
+        sleep(0.02)
+    pytest.fail("Audit did not complete")

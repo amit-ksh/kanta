@@ -2,6 +2,7 @@
 import json
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import asdict
 from decimal import Decimal
 
@@ -14,7 +15,8 @@ from app.enums import BillStatus, Verdict
 from app.llm.registry import complete_json_with_fallback
 from app.models import Transporter
 from app.pipeline.runner import StepResult
-from app.pipeline.steps.evidence import money, preserves_facts, rule_evidence
+from app.pipeline.steps.evidence import clock_time, money, preserves_facts, rule_evidence
+from app.public_link import make_token, public_url
 from app.schemas.audit import AuditLine, AuditMessage, AuditResult
 from app.sie.calls import model_error
 from app.sie.client import sie
@@ -39,6 +41,7 @@ ACCOUNT = re.compile(
     r"(?:\bbank\s+(?:a/c|account)|\baccount|\ba/c|खाता)\s*(?:no\.?|number|संख्या|नंबर)?"
     r"\s*[:=#-]?\s*(?:\d[\s-]*){8,17}\d\b", re.I,
 )
+LR_LABEL = re.compile(r"^LR (\S+)(?: · (\S+))?")
 COURTESIES = {
     "hello", "hello,", "thank you", "thank you.", "thank you!", "नमस्ते", "नमस्ते।",
     "नमस्ते,", "नमस्कार", "नमस्कार,", "नमस्कार।", "धन्यवाद", "धन्यवाद।",
@@ -90,12 +93,92 @@ def policy_reasons(
     return reasons
 
 
+def squash(value: str) -> str:
+    """Normalise an identifier for comparison: drop / - space and other punctuation, ignore case."""
+    return re.sub(r"[^0-9A-Za-zऀ-ॿ]", "", value).upper()
+
+
+def _scalar_values(value):
+    if isinstance(value, dict):
+        for item in value.values():
+            yield from _scalar_values(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _scalar_values(item)
+    elif value is not None and not isinstance(value, bool):
+        yield value
+
+
+def _amount_forms(value) -> list[str]:
+    try:
+        amount = Decimal(str(value))
+    except Exception:
+        return []
+    return [str(amount), f"{amount:.2f}", money(amount), f"{amount:,.2f}"]
+
+
+def allowed_identifiers(
+    audit: AuditResult, rows: dict[str, dict] | None = None, *, extra: Iterable[str] = (),
+) -> set[str]:
+    """Identifiers that legitimately appear in this message, normalised with squash().
+
+    Built from the audit itself (bill no., LR and truck numbers, rate codes, amounts, dates) plus
+    explicit extras (the recipient's own phone/GSTIN, our company, the public link). A PII hit on
+    anything else still blocks the message.
+    """
+    values: list[str] = [audit.bill_no or "", *extra, settings.company_name, settings.company_gstin]
+    for amount in (audit.total_billed, audit.total_payable):
+        values.extend(_amount_forms(amount))
+    for line in audit.lines:
+        values.extend([line.lr_no or "", line.matched_shipment_lr or "",
+                       line.matched_rate_line_code or ""])
+        for amount in (line.billed_amount, line.payable_amount):
+            if amount is not None:
+                values.extend(_amount_forms(amount))
+        for item in line.match_candidates:
+            found = LR_LABEL.match(item.label)
+            if found:
+                values.extend(part for part in found.groups() if part)
+    for row in (rows or {}).values():
+        values.extend([row.get("lr_no") or "", row.get("rate_code") or ""])
+        for raw in _scalar_values(row.get("rules") or []):
+            text = str(raw)
+            values.append(text)
+            if re.match(r"\d{4}-\d{2}-\d{2}T", text):
+                try:
+                    values.append(clock_time(text))
+                except ValueError:
+                    pass
+            values.extend(_amount_forms(text) if re.fullmatch(r"-?\d+(?:\.\d+)?", text) else [])
+    return {key for value in values if (key := squash(str(value)))}
+
+
+def pii_allowed(hit: str, allow: set[str]) -> bool:
+    key = squash(hit)
+    if not key:
+        return False
+    if key in allow:
+        return True
+    if len(key) >= 6 and any(key in item for item in allow if len(item) > len(key)):
+        return True  # a fragment of an allowed identifier, e.g. part of the public link token
+    rest = key
+    for item in sorted((i for i in allow if len(i) >= 4), key=len, reverse=True):
+        rest = rest.replace(item, "")
+    return rest != key and not any(char.isdigit() for char in rest)
+
+
 def guard(
     body: str, kind, lang, status: BillStatus, *, expected: str,
     foreign: list[str], sender: str, verdicts: list[Verdict], recipient_gstin: str = "",
+    allow: Iterable[str] = (),
 ) -> AuditMessage:
     reasons = policy_reasons(body, status, expected, foreign=foreign, sender=sender,
                              verdicts=verdicts, recipient_gstin=recipient_gstin)
+    allowed = {squash(item) for item in allow if squash(item)}
+    if sender:
+        allowed.add(squash(re.sub(r"\D", "", sender)[-10:]))
+    if recipient_gstin:
+        allowed.add(squash(recipient_gstin))
     if not settings.offline:
         try:
             result = sie.guard(
@@ -115,22 +198,95 @@ def guard(
                 value = entity["text"].strip()
                 if not value or value not in body:
                     raise ValueError("invalid PII span")
-                if label == "phone number" and (
-                    sender and re.sub(r"\D", "", value)[-10:] == re.sub(r"\D", "", sender)[-10:]
-                ):
-                    continue
-                if label == "gstin" and value.upper() == recipient_gstin.upper():
-                    continue
                 if label in {"phone number", "gstin", "bank account number"}:
+                    if label == "phone number" and sender and (
+                        re.sub(r"\D", "", value)[-10:] == re.sub(r"\D", "", sender)[-10:]
+                    ):
+                        continue
+                    if label == "gstin" and value.upper() == recipient_gstin.upper():
+                        continue
+                    if pii_allowed(value, allowed):
+                        continue
                     reasons.append("sie_pii_identifier")
                     break
         except Exception:
             log.warning("SIE PII extraction unavailable")
             reasons.append("sie_pii_unavailable")
-    return AuditMessage(lang=lang, body=body, kind=kind, guard_passed=not reasons, guard_reasons=reasons)
+    reasons = list(dict.fromkeys(reasons))
+    return AuditMessage(
+        lang=lang, body=body, kind=kind, guard_passed=not reasons, guard_reasons=reasons,
+        needs_review=reasons == ["guard_controversial"],
+    )
 
 
-def templates(audit: AuditResult, rows: dict[str, dict]) -> list[tuple[str, str]]:
+CHARGE_LABELS = {
+    "freight": ("भाड़ा", "Freight"), "detention": ("डिटेंशन", "Detention"),
+    "extra_drop": ("अतिरिक्त ड्रॉप", "Extra drop"), "loading": ("लोडिंग", "Loading"),
+    "toll": ("टोल", "Toll"), "other": ("अन्य शुल्क", "Other charge"),
+}
+NUMBER_WORDS = {2: ("दो", "two"), 3: ("तीन", "three"), 4: ("चार", "four")}
+
+
+def charge_label(line: AuditLine, hindi: bool) -> str:
+    returning = bool(re.search(r"return|वापसी", line.description or "", re.I))
+    if line.charge_type == "toll" and returning:
+        return "वापसी टोल" if hindi else "Return toll"
+    return CHARGE_LABELS.get(line.charge_type, CHARGE_LABELS["other"])[0 if hindi else 1]
+
+
+def candidate_shipments(line: AuditLine) -> list[tuple[str, str]]:
+    found: dict[str, str] = {}
+    for item in line.match_candidates:
+        match = LR_LABEL.match(item.label)
+        if match:
+            found.setdefault(match[1], match[2] or "")
+    return list(found.items())[:4]
+
+
+def candidate_question(line: AuditLine, hindi: bool) -> str | None:
+    """Ask which of the shipments we found the charge belongs to, naming each LR."""
+    found = candidate_shipments(line)
+    if not found:
+        return None
+    options = [f"LR {lr}" for lr, _ in found]
+    if len(options) == 1:
+        joined = options[0]
+    elif hindi:
+        joined = f"{', '.join(options[:-1])} या {options[-1]}"
+    else:
+        joined = f"{', '.join(options[:-1])} or {options[-1]}"
+    trucks = {truck for _, truck in found if truck}
+    truck = next(iter(trucks)) if len(trucks) == 1 else None
+    count = NUMBER_WORDS.get(len(found), (str(len(found)),) * 2)[0 if hindi else 1]
+    if hindi:
+        if truck and len(found) > 1:
+            return f"गाड़ी {truck} के इस हफ़्ते {count} ट्रिप हैं: {joined}? कृपया सही LR बताएं।"
+        return f"यह शुल्क किस LR का है: {joined}? कृपया सही LR बताएं।"
+    if truck and len(found) > 1:
+        return f"Truck {truck} made {count} trips this week: {joined}? Please tell us the correct LR."
+    return f"Which LR is this charge for: {joined}? Please tell us the correct LR."
+
+
+def neutral_reason(verdict: Verdict, lang: str) -> str:
+    """Transporter-facing text that carries no internal detail (used after a manual override)."""
+    hindi = lang == "hi"
+    return {
+        Verdict.APPROVE: "बिल राशि स्वीकार की गई है।" if hindi else "The billed amount is accepted.",
+        Verdict.REDUCE: (
+            "समीक्षा के बाद राशि कम की गई है।" if hindi else "The amount was reduced after review."
+        ),
+        Verdict.DISPUTE: "इस मद पर आपत्ति दर्ज है।" if hindi else "This charge is disputed.",
+        Verdict.HOLD: "इस मद की राशि रोक पर है।" if hindi else "This charge is on hold.",
+        Verdict.ASK: (
+            "इस मद के लिए जानकारी चाहिए।" if hindi else "We need more information for this charge."
+        ),
+    }[verdict]
+
+
+def compose(
+    audit: AuditResult, rows: dict[str, dict], link: str | None = None,
+) -> tuple[list[tuple[str, str]], dict[int, str]]:
+    """Template messages plus the transporter-facing reason for every line."""
     hindi = audit.reply_lang == "hi"
     billed, payable = money(audit.total_billed), money(audit.total_payable)
     if hindi:
@@ -143,6 +299,8 @@ def templates(audit: AuditResult, rows: dict[str, dict]) -> list[tuple[str, str]
             Verdict.HOLD: "राशि रोक पर है।", Verdict.ASK: "जानकारी चाहिए।",
         }
         closing = "कोई सवाल हो तो इसी नंबर पर जवाब दें।"
+        link_line = "बिल की स्थिति देखें और दस्तावेज़ जोड़ें:"
+        approved_reason = "बिल राशि अनुबंध और रिकॉर्ड के अनुसार है।"
     else:
         bill = f"Freight bill {audit.bill_no}" if audit.bill_no else "Freight bill"
         summary = [f"{bill} audit. Total billed {billed}."]
@@ -153,47 +311,88 @@ def templates(audit: AuditResult, rows: dict[str, dict]) -> list[tuple[str, str]
             Verdict.HOLD: "On hold.", Verdict.ASK: "Information needed.",
         }
         closing = "If you have any questions, please reply to this number."
+        link_line = "View your bill status and add documents:"
+        approved_reason = "The billed amount matches the contract and shipment records."
     if audit.lines:
         summary.append(pending if all(line.verdict == Verdict.ASK for line in audit.lines) else approval)
     else:
         summary.append("कृपया मदों वाला बिल भेजें।" if hindi else "Please send an itemised bill for audit.")
 
     questions = []
+    line_reasons: dict[int, str] = {}
     for line in audit.lines:
         if line.verdict == Verdict.APPROVE:
+            line_reasons[line.line_no] = approved_reason
             continue
         row = rows[str(line.line_no)]
         driving = [rule for rule in row["rules"] if rule["rule_id"] in line.rule_ids]
         reasons = [rule_evidence(rule, row, hindi=hindi) for rule in driving]
         number = f"मद {line.line_no}" if hindi else f"Line {line.line_no}"
         amount = money(line.billed_amount)
+        question = ask = None
         if line.verdict == Verdict.ASK:
             if row["uncertain"]:
                 reasons.insert(0, "सही खेप या अनुबंध दर की पुष्टि नहीं हो पाई।" if hindi else
                                "We could not confirm the shipment or contract rate.")
-                question = ("कृपया एलआर नंबर या संबंधित दस्तावेज़ भेजें।" if hindi else
-                            "Please send the LR number or the supporting document.")
+                named = candidate_question(line, hindi)
+                if named:
+                    question = f"{number} ({charge_label(line, hindi)} {amount}): {named}"
+                    ask = named
+                else:
+                    ask = ("कृपया एलआर नंबर या संबंधित दस्तावेज़ भेजें।" if hindi else
+                           "Please send the LR number or the supporting document.")
             else:
-                question = ("कृपया इस्तेमाल की गई गाड़ी का प्रकार दिखाने वाला दस्तावेज़ भेजें।" if hindi else
-                            "Please send a document confirming the vehicle type used.")
-            label = "सवाल" if hindi else "Question"
-            questions.append(("question", f"{label} ({number}): {question}"))
+                ask = ("कृपया इस्तेमाल की गई गाड़ी का प्रकार दिखाने वाला दस्तावेज़ भेजें।" if hindi else
+                       "Please send a document confirming the vehicle type used.")
+            if question is None:
+                label = "सवाल" if hindi else "Question"
+                question = f"{label} ({number}): {ask}"
+            questions.append(("question", question))
         if line.verdict == Verdict.REDUCE and line.payable_amount is not None:
             amount += f" → {money(line.payable_amount)}"
         summary.append(" ".join(filter(None, [
             f"{number} ({amount}) - {labels[line.verdict]}", *reasons,
         ])))
+        line_reasons[line.line_no] = " ".join(filter(None, [*reasons, ask])) or neutral_reason(
+            line.verdict, audit.reply_lang)
     summary.append(closing)
-    return [("summary", "\n".join(summary)), *questions]
+    if link:
+        summary.append(f"{link_line} {link}")
+    return [("summary", "\n".join(summary)), *questions], line_reasons
+
+
+def templates(
+    audit: AuditResult, rows: dict[str, dict], link: str | None = None,
+) -> list[tuple[str, str]]:
+    return compose(audit, rows, link)[0]
+
 
 def approval_message(audit: AuditResult, foreign: list[str], sender: str) -> AuditMessage:
     lang = audit.reply_lang
+    payable = money(audit.total_payable)
+    zero = audit.total_payable <= 0
     if lang == "hi":
-        body = f"आपके माल ढुलाई बिल के लिए ₹{audit.total_payable:.2f} का भुगतान स्वीकृत है।"
+        bill = f"बिल {audit.bill_no}" if audit.bill_no else "आपके माल ढुलाई बिल"
+        if zero:
+            body = f"{bill} की समीक्षा हो गई है। सूचीबद्ध मदों के लिए कोई राशि देय नहीं है।"
+        else:
+            body = f"{bill} के लिए {payable} का भुगतान स्वीकृत है।"
     else:
-        body = f"Payment of INR {audit.total_payable:.2f} for your freight bill is approved."
+        bill = f"freight bill {audit.bill_no}" if audit.bill_no else "your freight bill"
+        if zero:
+            body = f"Your {bill} has been reviewed. Nothing is payable for the listed lines."
+        else:
+            body = f"Payment of {payable} for {bill} is approved."
     return guard(body, "summary", lang, BillStatus.APPROVED, expected=body, foreign=foreign,
-                 sender=sender, verdicts=[line.verdict for line in audit.lines])
+                 sender=sender, verdicts=[line.verdict for line in audit.lines],
+                 allow=allowed_identifiers(audit))
+
+
+def reply_language(source_langs: list[str], preferred: str | None) -> str:
+    """The sender's own language in this bill: the latest text or voice note decides."""
+    if source_langs:
+        return "hi" if source_langs[-1] in {"hi", "mixed"} else "en"
+    return "hi" if preferred == "hi" else "en"
 
 
 def run(ctx: dict) -> StepResult:
@@ -227,10 +426,7 @@ def run(ctx: dict) -> StepResult:
         transporter.gstin or "" if transporter and sender
         and (transporter.phone or "").lstrip("+") == sender else ""
     )
-    langs = ctx["source_langs"]
-    reply_lang = ("hi" if {"hi", "mixed"} & set(langs) else "en") if langs else (
-        "hi" if transporter and transporter.preferred_lang == "hi" else "en"
-    )
+    reply_lang = reply_language(ctx["source_langs"], transporter.preferred_lang if transporter else None)
     audit = AuditResult(
         bill_no=ctx["bill_no"], transporter_name=transporter.name if transporter else None,
         reply_lang=reply_lang, documents=ctx["classified"], lines=lines,
@@ -240,7 +436,19 @@ def run(ctx: dict) -> StepResult:
         open_questions=sum(line.verdict == Verdict.ASK for line in lines),
         run_id=ctx["run_id"],
     )
-    drafts = templates(audit, rules)
+    sender_words = " ".join(str(ref.get("text") or "") for ref in ctx["refs"])
+    if re.search(r"return\s+toll|वापसी\s+टोल", sender_words, re.I):
+        for line in audit.lines:  # the sender called it a return toll; the bill line just says toll
+            if line.charge_type == "toll" and not line.description:
+                line.description = "Return toll"
+    link = public_url(ctx["bill_id"]) if ctx.get("bill_id") else None
+    drafts, line_reasons = compose(audit, rules, link)
+    for line in audit.lines:
+        line.transporter_reason = line_reasons[line.line_no]
+    allow = allowed_identifiers(audit, rules, extra=[
+        link or "", make_token(ctx["bill_id"]) if ctx.get("bill_id") else "", ctx.get("bill_id") or "",
+        sender, transporter.gstin or "" if own_gstin else "",
+    ])
     expected_bodies = [body for _, body in drafts]
     bodies = expected_bodies
     usage = model = translation_model = None
@@ -283,9 +491,15 @@ def run(ctx: dict) -> StepResult:
                         translation_model = settings.sie_translate_model
             except Exception as exc:
                 reply_errors["translate"] = model_error(exc)
+    if link:  # the public link is always the last line of the summary
+        lines = bodies[0].splitlines()
+        at = [i for i, text in enumerate(lines) if link in text]
+        if at and at[-1] != len(lines) - 1:
+            lines.append(lines.pop(at[-1]))
+            bodies = ["\n".join(lines), *bodies[1:]]
     audit.messages = [
         guard(body, kind, reply_lang, BillStatus.DRAFT, expected=expected, foreign=foreign,
-              sender=sender, verdicts=verdicts, recipient_gstin=own_gstin)
+              sender=sender, verdicts=verdicts, recipient_gstin=own_gstin, allow=allow)
         for body, (kind, expected) in zip(bodies, drafts, strict=True)
     ]
     engine = f"llm:{model}" if model else "offline:template" if settings.offline else "code"

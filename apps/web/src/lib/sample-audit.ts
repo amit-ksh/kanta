@@ -21,6 +21,7 @@ export function sampleAudit(bill: Bill): BillDetail {
     open_questions: totals.asks,
     needs_human_approval: true,
     reply_lang: "hi",
+    public_url: "",
     documents: documents.map((doc) => ({ ...doc, path: "", url: "", confidence: 0, mime: null })),
     lines: bill.lines.map((line, i) => ({
       line_no: i + 1,
@@ -30,6 +31,7 @@ export function sampleAudit(bill: Bill): BillDetail {
       payable_amount: line.payable === null ? null : String(line.payable),
       verdict: line.verdict.toUpperCase() as AuditLine["verdict"],
       explanation: line.reason,
+      transporter_reason: line.reason,
       rule_ids: line.ruleId ? [line.ruleId] : [],
       match_score: line.confidence,
       evidence: [{ evidence_id: line.source }],

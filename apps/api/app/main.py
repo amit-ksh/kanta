@@ -1,9 +1,20 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import bills, runs, simulator, whatsapp
+from app import ingest
+from app.routers import bills, messages, public, runs, simulator, transporters, whatsapp
 
-app = FastAPI(title="Freight Audit Agent API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await ingest.recover()
+    yield
+    await ingest.shutdown()
+
+
+app = FastAPI(title="Freight Audit Agent API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -15,6 +26,9 @@ app.include_router(simulator.router)
 app.include_router(bills.router)
 app.include_router(bills.files)
 app.include_router(runs.router)
+app.include_router(transporters.router)
+app.include_router(messages.router)
+app.include_router(public.router)
 
 
 @app.get("/health")

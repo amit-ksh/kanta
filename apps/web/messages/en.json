@@ -1,5 +1,8 @@
 {
-  "brand": { "name": "Freight", "suffix": "Audit" },
+  "brand": {
+    "name": "Freight",
+    "suffix": "Audit"
+  },
   "nav": {
     "inbox": "Inbox",
     "audits": "Audits",
@@ -153,7 +156,12 @@
     "resolveQuestions": "Resolve open questions before approval.",
     "statusPreventsApproval": "Approval is unavailable at this bill status.",
     "submitError": "Could not send this bill for approval. Try again.",
-    "tabs": { "lr": "LR photo", "pod": "Delivery proof", "bill": "Bill PDF", "voice": "Voice" },
+    "tabs": {
+      "lr": "LR photo",
+      "pod": "Delivery proof",
+      "bill": "Bill PDF",
+      "voice": "Voice"
+    },
     "lineItems": "Line items",
     "evidence": "Evidence",
     "transcribed": "Hindi · transcribed",
@@ -169,7 +177,30 @@
     "sent": "Sent for approval",
     "shortcuts": "Keyboard shortcuts",
     "formula": "Billed − reductions",
-    "source": "Source"
+    "source": "Source",
+    "release": "Release",
+    "releaseTitle": "Release held message",
+    "releaseBody": "The guard held this message for review. Releasing sends it to the transporter as written.",
+    "releaseApprover": "Approver name",
+    "releaseConfirm": "Release and send",
+    "releasing": "Sending…",
+    "releaseError": "Could not release this message. It may already have been handled.",
+    "releasedBy": "Released by {name}",
+    "cancel": "Cancel",
+    "messageStatus": {
+      "draft": "Draft",
+      "needs_review": "Needs review",
+      "blocked": "Blocked by guard",
+      "sent": "Sent",
+      "delivery_failed": "Delivery failed"
+    },
+    "overrideBy": "{name} changed this line to {verdict}",
+    "transporterLink": "Transporter link",
+    "transporterLinkBody": "Share this link with the transporter. It shows the audit result and lets them upload delivery proof. No login needed.",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "openLink": "Open",
+    "seekWord": "Play from “{word}”"
   },
   "approvals": {
     "kpiSavedTotal": "Total saved",
@@ -225,7 +256,18 @@
       "reply": "Reply & guard",
       "act": "Approve & act"
     },
-    "pending": "pending"
+    "pending": "pending",
+    "summary": "Run summary",
+    "summaryLabel": {
+      "sie": "SIE calls",
+      "llm": "LLM calls",
+      "latency": "Model time"
+    },
+    "calls": "Model calls",
+    "callOk": "OK",
+    "callError": "Error",
+    "in": "In",
+    "out": "Out"
   },
   "transporters": {
     "eyebrow": "Directory",
@@ -267,7 +309,12 @@
     "attach": "Attach file",
     "send": "Send message",
     "offline": "API offline. Message kept locally.",
-    "remove": "Remove attachment"
+    "remove": "Remove attachment",
+    "heldForReview": "Held for review",
+    "blocked": "Blocked by the guard, not sent",
+    "waiting": "Agent is waiting for more messages… ({seconds}s)",
+    "working": "Agent is auditing…",
+    "openFile": "Open file"
   },
   "t": {
     "bill": "Bill",
@@ -278,7 +325,32 @@
     "langEn": "English",
     "langHi": "हिंदी",
     "lines": "Line by line",
-    "helpline": "Questions? Reply on WhatsApp."
+    "helpline": "Questions? Reply on WhatsApp.",
+    "payable": "Payable",
+    "loading": "Loading",
+    "loadError": "Could not load this bill. Check your connection.",
+    "retry": "Try again",
+    "openQuestions": "{count, plural, one {# question needs your answer} other {# questions need your answer}}",
+    "chargeType": {
+      "freight": "Freight",
+      "detention": "Detention",
+      "extra_drop": "Extra drop",
+      "loading": "Loading",
+      "toll": "Toll",
+      "other": "Other charge"
+    },
+    "billedAmount": "Billed {amount}",
+    "uploading": "Uploading…",
+    "received": "Received. We will re-check within a minute.",
+    "uploadClosed": "This bill is not accepting new files right now.",
+    "uploadTooLarge": "That file is too large. Try a smaller photo.",
+    "uploadType": "Upload a photo or a PDF.",
+    "uploadError": "Upload failed. Try again.",
+    "notFoundTitle": "Link not found",
+    "notFoundBody": "This link is invalid or has expired. Ask the freight desk to send it again.",
+    "notFoundOther": "यह लिंक सही नहीं है या पुराना हो गया है। फ्रेट डेस्क से दोबारा मँगवाएँ।",
+    "notFoundOtherHi": "यह लिंक सही नहीं है या पुराना हो गया है। फ्रेट डेस्क से दोबारा मँगवाएँ।",
+    "language": "Language"
   },
   "landing": {
     "eyebrow": "Freight audit agent",

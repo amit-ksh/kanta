@@ -9,6 +9,7 @@ from decimal import Decimal
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
+    BigInteger,
     DateTime,
     Enum,
     Float,
@@ -18,6 +19,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -39,6 +41,20 @@ def _now() -> datetime:
 
 def _enum(e: type) -> Enum:
     return Enum(e, native_enum=False, length=32, validate_strings=True)
+
+
+_last_seq = 0
+
+
+def _next_message_seq(context) -> int:
+    """Monotonic message order: a Postgres sequence, or max+1 on other dialects (tests)."""
+    global _last_seq
+    conn = context.connection
+    if conn.dialect.name == "postgresql":
+        return conn.execute(text("SELECT nextval('message_seq')")).scalar_one()
+    stored = conn.execute(text("SELECT COALESCE(MAX(seq), 0) FROM message")).scalar_one()
+    _last_seq = max(_last_seq, stored) + 1
+    return _last_seq
 
 
 class Base(DeclarativeBase):
@@ -150,6 +166,8 @@ class Evidence(Base):
     sha256: Mapped[str | None] = mapped_column(String(64), index=True)
     text: Mapped[str | None] = mapped_column(Text)
     transcript_segments: Mapped[list | None] = mapped_column(JsonType)
+    transcript_words: Mapped[list | None] = mapped_column(JsonType)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     lang: Mapped[str | None] = mapped_column(String(5))
     bill: Mapped[Bill | None] = relationship(back_populates="evidence")
 
@@ -188,6 +206,12 @@ class Message(Base):
     media_uri: Mapped[str | None] = mapped_column(Text)
     media_mime: Mapped[str | None] = mapped_column(String(100))
     guard_result: Mapped[dict | None] = mapped_column(JsonType)
+    seq: Mapped[int] = mapped_column(BigInteger, default=_next_message_seq, index=True)
+    # Outbound: draft | needs_review | blocked | sent | delivery_failed. Inbound: received.
+    status: Mapped[str | None] = mapped_column(String(20))
+    kind: Mapped[str | None] = mapped_column(String(20))
+    released_by: Mapped[str | None] = mapped_column(String(100))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     wa_message_id: Mapped[str | None] = mapped_column(String(100), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -243,4 +267,5 @@ class LineOverride(Base):
     before: Mapped[dict] = mapped_column(JsonType)
     after: Mapped[dict] = mapped_column(JsonType)
     note: Mapped[str] = mapped_column(Text)
+    by: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

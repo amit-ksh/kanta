@@ -1,5 +1,8 @@
 {
-  "brand": { "name": "Freight", "suffix": "Audit" },
+  "brand": {
+    "name": "Freight",
+    "suffix": "Audit"
+  },
   "nav": {
     "inbox": "इनबॉक्स",
     "audits": "ऑडिट",
@@ -153,7 +156,12 @@
     "resolveQuestions": "मंज़ूरी से पहले खुले सवालों के जवाब दें।",
     "statusPreventsApproval": "बिल की इस स्थिति में मंज़ूरी उपलब्ध नहीं है।",
     "submitError": "बिल मंज़ूरी के लिए नहीं भेजा गया। फिर कोशिश करें।",
-    "tabs": { "lr": "LR फ़ोटो", "pod": "डिलीवरी प्रूफ", "bill": "बिल PDF", "voice": "आवाज़" },
+    "tabs": {
+      "lr": "LR फ़ोटो",
+      "pod": "डिलीवरी प्रूफ",
+      "bill": "बिल PDF",
+      "voice": "आवाज़"
+    },
     "lineItems": "लाइन आइटम",
     "evidence": "सबूत",
     "transcribed": "हिंदी · लिखित रूप",
@@ -169,7 +177,30 @@
     "sent": "मंज़ूरी के लिए भेजा गया",
     "shortcuts": "कीबोर्ड: j/k चलें · a मंज़ूर · d विवाद (जल्द आ रहा है)",
     "formula": "बिल राशि − कटौती",
-    "source": "स्रोत"
+    "source": "स्रोत",
+    "release": "जारी करें",
+    "releaseTitle": "रोका गया संदेश जारी करें",
+    "releaseBody": "गार्ड ने यह संदेश समीक्षा के लिए रोका था। जारी करने पर यह जैसा है वैसा ही ट्रांसपोर्टर को भेजा जाएगा।",
+    "releaseApprover": "मंज़ूर करने वाले का नाम",
+    "releaseConfirm": "जारी करें और भेजें",
+    "releasing": "भेजा जा रहा है…",
+    "releaseError": "यह संदेश जारी नहीं हो सका। शायद पहले ही निपटाया जा चुका है।",
+    "releasedBy": "{name} ने जारी किया",
+    "cancel": "रद्द करें",
+    "messageStatus": {
+      "draft": "ड्राफ़्ट",
+      "needs_review": "समीक्षा चाहिए",
+      "blocked": "गार्ड ने रोका",
+      "sent": "भेजा गया",
+      "delivery_failed": "डिलीवरी नहीं हुई"
+    },
+    "overrideBy": "{name} ने इस लाइन को {verdict} किया",
+    "transporterLink": "ट्रांसपोर्टर लिंक",
+    "transporterLinkBody": "यह लिंक ट्रांसपोर्टर को भेजें। इसमें ऑडिट का नतीजा दिखता है और डिलीवरी प्रूफ अपलोड हो सकता है। लॉगिन नहीं चाहिए।",
+    "copyLink": "लिंक कॉपी करें",
+    "copied": "कॉपी हुआ",
+    "openLink": "खोलें",
+    "seekWord": "“{word}” से सुनें"
   },
   "approvals": {
     "kpiSavedTotal": "कुल बचत",
@@ -225,7 +256,18 @@
       "reply": "जवाब और गार्ड",
       "act": "मंज़ूरी और कार्रवाई"
     },
-    "pending": "बाकी"
+    "pending": "बाकी",
+    "summary": "रन का सार",
+    "summaryLabel": {
+      "sie": "SIE कॉल",
+      "llm": "LLM कॉल",
+      "latency": "मॉडल समय"
+    },
+    "calls": "मॉडल कॉल",
+    "callOk": "ठीक",
+    "callError": "त्रुटि",
+    "in": "इनपुट",
+    "out": "आउटपुट"
   },
   "transporters": {
     "eyebrow": "निर्देशिका",
@@ -267,7 +309,12 @@
     "attach": "फ़ाइल जोड़ें",
     "send": "संदेश भेजें",
     "offline": "API बंद है। संदेश यहीं रखा गया।",
-    "remove": "अटैचमेंट हटाएँ"
+    "remove": "अटैचमेंट हटाएँ",
+    "heldForReview": "समीक्षा के लिए रोका गया",
+    "blocked": "गार्ड ने रोका, भेजा नहीं गया",
+    "waiting": "एजेंट और संदेशों का इंतज़ार कर रहा है… ({seconds} सेकंड)",
+    "working": "एजेंट ऑडिट कर रहा है…",
+    "openFile": "फ़ाइल खोलें"
   },
   "t": {
     "bill": "बिल",
@@ -278,7 +325,32 @@
     "langEn": "English",
     "langHi": "हिंदी",
     "lines": "लाइन के हिसाब से",
-    "helpline": "सवाल? व्हाट्सऐप पर जवाब दें।"
+    "helpline": "सवाल? व्हाट्सऐप पर जवाब दें।",
+    "payable": "देय राशि",
+    "loading": "लोड हो रहा है",
+    "loadError": "यह बिल लोड नहीं हुआ। इंटरनेट जाँचें।",
+    "retry": "फिर कोशिश करें",
+    "openQuestions": "{count, plural, one {# सवाल का जवाब चाहिए} other {# सवालों के जवाब चाहिए}}",
+    "chargeType": {
+      "freight": "भाड़ा",
+      "detention": "डिटेंशन",
+      "extra_drop": "एक्स्ट्रा ड्रॉप",
+      "loading": "लोडिंग",
+      "toll": "टोल",
+      "other": "अन्य चार्ज"
+    },
+    "billedAmount": "बिल में {amount}",
+    "uploading": "अपलोड हो रहा है…",
+    "received": "मिल गया। हम एक मिनट में दोबारा जाँचेंगे।",
+    "uploadClosed": "इस बिल में अभी नई फ़ाइल नहीं ली जा रही।",
+    "uploadTooLarge": "फ़ाइल बहुत बड़ी है। छोटी फ़ोटो भेजें।",
+    "uploadType": "फ़ोटो या पीडीएफ़ अपलोड करें।",
+    "uploadError": "अपलोड नहीं हुआ। फिर कोशिश करें।",
+    "notFoundTitle": "लिंक नहीं मिला",
+    "notFoundBody": "यह लिंक सही नहीं है या पुराना हो गया है। फ्रेट डेस्क से दोबारा मँगवाएँ।",
+    "notFoundOther": "This link is invalid or has expired. Ask the freight desk to send it again.",
+    "notFoundOtherHi": "This link is invalid or has expired. Ask the freight desk to send it again.",
+    "language": "भाषा"
   },
   "landing": {
     "eyebrow": "फ्रेट ऑडिट एजेंट",

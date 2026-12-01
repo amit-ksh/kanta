@@ -6,6 +6,7 @@ import Link from "next/link";
 import { use } from "react";
 import { AuditView } from "@/components/console/AuditView";
 import { PageHeader } from "@/components/console/PageHeader";
+import { TransporterLink } from "@/components/console/TransporterLink";
 import { DataProblem, DataSkeleton } from "@/components/console/QueryState";
 import { Button } from "@/components/ui/button";
 import { useBill } from "@/hooks/use-bills";
@@ -28,9 +29,12 @@ export default function AuditPage({ params }: { params: Promise<{ id: string }> 
       <PageHeader
         eyebrow={bill && `${bill.transporter_name ?? t("common.unknown")} · ${t(`status.${bill.status}`)} · ${t("audit.documentCount", { count: bill.documents?.length ?? 0 })}`}
         title={bill ? `${t("common.bill")} #${bill.bill_no ?? bill.id}` : t("common.bill")}
-        actions={runId && <Button asChild variant="secondary" size="sm">
-          <Link href={`/trace/${encodeURIComponent(runId)}`}>{t("common.viewTrace")} <ArrowUpRight aria-hidden /></Link>
-        </Button>}
+        actions={<>
+          {bill?.public_url && !sample && <TransporterLink url={bill.public_url} />}
+          {runId && <Button asChild variant="secondary" size="sm">
+            <Link href={`/trace/${encodeURIComponent(runId)}`}>{t("common.viewTrace")} <ArrowUpRight aria-hidden /></Link>
+          </Button>}
+        </>}
       />
       {query.isError && (offline || !sample) && <DataProblem sample={offline} retry={() => void query.refetch()}
         message={query.error instanceof ApiError && query.error.status === 404 ? t("audit.notFound") : undefined} />}

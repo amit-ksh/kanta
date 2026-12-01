@@ -1,6 +1,7 @@
 
 import logging
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
 
@@ -20,24 +21,44 @@ def audit_status(current: BillStatus, open_questions: int) -> BillStatus:
     return current if current == target else transition(current, target)
 
 
+CHANNELS = {"simulator", "whatsapp"}
+RETRYABLE = {"draft", "delivery_failed"}
+
+
+def draft_status(draft: AuditMessage) -> str:
+    if draft.guard_passed:
+        return "draft"
+    return "needs_review" if draft.needs_review else "blocked"
+
+
+def deliverable(bill: Bill) -> bool:
+    return bool(bill.source_phone) and bill.received_via in CHANNELS
+
+
 def queue_message(session, bill: Bill, draft: AuditMessage, key: str) -> str | None:
-    if not draft.guard_passed or not bill.source_phone or bill.received_via not in {"simulator", "whatsapp"}:
-        return None
+    """Persist an outbound draft with its guard outcome. Returns its id when it should be sent now."""
+    status = draft_status(draft)
+    guard_result = {
+        "passed": draft.guard_passed, "kind": draft.kind, "reasons": list(draft.guard_reasons),
+        "needs_review": draft.needs_review,
+    }
     old = session.scalar(select(Message).where(
         Message.bill_id == bill.id, Message.direction == Direction.OUT, Message.body == draft.body,
-    ).limit(1))
+    ).order_by(Message.seq.desc()).limit(1))
     if old:
-        return old.id if not old.wa_message_id else None
+        if old.status in {"blocked", "needs_review"} and not old.released_by:
+            old.status, old.guard_result = status, guard_result
+        return old.id if old.status in RETRYABLE and deliverable(bill) else None
     message_id = uuid.uuid5(uuid.NAMESPACE_OID, key).hex
     if session.get(Message, message_id):
-        return message_id
+        return message_id if deliverable(bill) and status == "draft" else None
     session.add(Message(
-        id=message_id, direction=Direction.OUT, channel=bill.received_via, phone=bill.source_phone,
-        bill_id=bill.id, lang=draft.lang, body=draft.body,
-        guard_result={"passed": True, "kind": draft.kind},
+        id=message_id, direction=Direction.OUT, channel=bill.received_via or "api",
+        phone=bill.source_phone, bill_id=bill.id, lang=draft.lang, body=draft.body,
+        status=status, kind=draft.kind, guard_result=guard_result,
     ))
     session.flush()
-    return message_id
+    return message_id if status == "draft" and deliverable(bill) else None
 
 
 def dispatch(message_ids: list[str]) -> list[str]:
@@ -45,7 +66,8 @@ def dispatch(message_ids: list[str]) -> list[str]:
     for message_id in message_ids:
         with SessionLocal() as session:
             message = session.get(Message, message_id, with_for_update=True)
-            if not message or message.wa_message_id or not (message.guard_result or {}).get("passed"):
+            if (not message or message.status not in RETRYABLE or message.channel not in CHANNELS
+                    or not message.phone):
                 continue
             channel = SimulatorChannel() if message.channel == "simulator" else WhatsAppCloudChannel()
             try:
@@ -57,13 +79,35 @@ def dispatch(message_ids: list[str]) -> list[str]:
                 sent.append(message.id)
             except Exception:
                 log.exception("Outbound delivery failed for message %s", message_id)
-                message.guard_result = {**message.guard_result, "delivery_failed": True}
+                message.status = "delivery_failed"
             else:
-                message.guard_result = {
-                    k: v for k, v in message.guard_result.items() if k != "delivery_failed"
-                }
+                message.status = "sent"
             session.commit()
     return sent
+
+
+class ReleaseError(ValueError):
+    pass
+
+
+def release_message(message_id: str, approver: str) -> str:
+    """A human releases a guard-"controversial" message; it is then sent through its channel."""
+    with SessionLocal() as session:
+        message = session.get(Message, message_id, with_for_update=True)
+        if message is None or message.direction != Direction.OUT:
+            raise LookupError("Message not found")
+        if message.status != "needs_review":
+            raise ReleaseError(
+                "Blocked messages cannot be released" if message.status == "blocked"
+                else f"Only messages that need review can be released (status: {message.status})"
+            )
+        message.status = "draft"
+        message.released_by = approver
+        message.released_at = datetime.now(UTC)
+        message.guard_result = {**(message.guard_result or {}), "released_by": approver}
+        session.commit()
+    dispatch([message_id])
+    return message_id
 
 
 def run(ctx: dict) -> StepResult:

@@ -1,44 +1,91 @@
+"""Inbound messages from WhatsApp, the simulator and the public bill page.
 
-"""Shared background task for the WhatsApp webhook and the simulator."""
+Each message is stored the moment it arrives (message row, evidence file, text). The audit then
+runs once per sender after `INBOUND_QUIET_SECONDS` of silence, over everything received for that
+bill, so a burst of text + photos + a voice note becomes one bill and one run.
+"""
 
 import asyncio
 import logging
 import mimetypes
-import tempfile
 import uuid
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from weakref import WeakValueDictionary
 
 from sqlalchemy import func, select
 
+from app.channels import SimulatorChannel, WhatsAppCloudChannel
 from app.channels.base import Channel, InboundMessage
+from app.config import settings
 from app.db import SessionLocal
 from app.enums import BillStatus, Direction
 from app.models import Bill, BillLine, InboundEvent, LineOverride, Message, Transporter
 from app.pipeline.entry import run_audit
-from app.schemas.audit import InputDoc
+from app.pipeline.steps.ingest import store_evidence
 
 log = logging.getLogger(__name__)
-_sender_locks: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictionary()
+GROUPING_WINDOW = timedelta(minutes=10)
+# Grouping rule: a new message from the same sender joins a recent bill only while that bill is
+# still open for input: DRAFT (its run has not finished) or WAITING_ON_TRANSPORTER (an answer to
+# our ASK question). Audited / pending-approval / approved bills are never reopened by chat: the
+# message starts a new bill. (A run that has not started yet is covered by the in-memory batch,
+# which passes its bill id straight in.)
+GROUPABLE = [BillStatus.DRAFT, BillStatus.WAITING_ON_TRANSPORTER]
 
 
-def prepare_bill(msg: InboundMessage, channel: str, run_id: str, phone: str):
+@dataclass
+class Queued:
+    wa_message_id: str
+    bill_id: str
+    run_id: str | None
+    runs_after_seconds: float
+
+
+@dataclass
+class Batch:
+    bill_id: str
+    run_id: str
+    channel: Channel
+    phone: str
+    loop: asyncio.AbstractEventLoop
+    wa_ids: list[str] = field(default_factory=list)
+    timer: asyncio.TimerHandle | None = None
+
+
+_batches: dict[tuple[str, str], Batch] = {}
+_tasks: set[asyncio.Task] = set()
+_receive_locks: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictionary()
+_run_locks: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictionary()
+
+
+def channel_for(name: str) -> Channel:
+    return SimulatorChannel() if name == "simulator" else WhatsAppCloudChannel()
+
+
+def persist_inbound(
+    msg: InboundMessage, channel: str, phone: str, upload: bytes | None, mime: str | None,
+    bill_id: str | None, run_id: str,
+) -> str:
+    """Store one inbound message and its content on the bill; returns the bill id."""
     with SessionLocal() as session:
         previous = session.scalar(select(Message).where(
             Message.channel == channel, Message.wa_message_id == msg.wa_message_id,
         ))
-        if previous:
+        if previous and previous.bill_id:
             bill = session.get(Bill, previous.bill_id, with_for_update=True)
             bill.run_id = run_id
             session.commit()
-            return bill.id, previous.id
-        recent = datetime.now(UTC) - timedelta(minutes=10)
-        bill = session.scalar(select(Bill).where(
-            Bill.source_phone == phone, Bill.received_via == channel, Bill.created_at >= recent,
-            Bill.status.in_([BillStatus.DRAFT, BillStatus.AUDITED, BillStatus.WAITING_ON_TRANSPORTER]),
-            ~select(LineOverride.id).join(BillLine).where(BillLine.bill_id == Bill.id).exists(),
-        ).order_by(Bill.created_at.desc()).limit(1).with_for_update())
+            return bill.id
+        bill = session.get(Bill, bill_id, with_for_update=True) if bill_id else None
+        if bill is None:
+            bill = session.scalar(select(Bill).where(
+                Bill.source_phone == phone, Bill.received_via == channel,
+                Bill.created_at >= datetime.now(UTC) - GROUPING_WINDOW,
+                Bill.status.in_(GROUPABLE),
+                ~select(LineOverride.id).join(BillLine).where(BillLine.bill_id == Bill.id).exists(),
+            ).order_by(Bill.created_at.desc()).limit(1).with_for_update())
         if bill is None:
             transporter = session.scalar(select(Transporter).where(
                 func.ltrim(Transporter.phone, "+") == phone,
@@ -47,17 +94,29 @@ def prepare_bill(msg: InboundMessage, channel: str, run_id: str, phone: str):
                         transporter_id=transporter.id if transporter else None)
             session.add(bill)
             session.flush()
-        inbound = Message(
-            direction=Direction.IN, channel=channel, phone=phone, body=msg.text,
-            bill_id=bill.id, wa_message_id=msg.wa_message_id,
-        )
-        session.add(inbound)
+        media_uri = media_mime = None
+        if upload is not None:
+            ext = mimetypes.guess_extension((mime or "").split(";")[0]) or ".bin"
+            name = Path(msg.filename or f"{msg.wa_message_id}{ext}").name
+            row, _ = store_evidence(session, bill, upload, name, mime)
+            media_uri, media_mime = f"/api/files/{row.id}", row.mime
+        if msg.text and msg.text.strip():
+            chat, created = store_evidence(
+                session, bill, msg.text.encode(), "chat.txt", "text/plain",
+                kind="chat_text", text=msg.text)
+            if not created:  # the same words sent again: it is now the latest message
+                chat.created_at = datetime.now(UTC)
+        session.add(Message(
+            direction=Direction.IN, channel=channel, phone=phone, body=msg.text, bill_id=bill.id,
+            wa_message_id=msg.wa_message_id, media_uri=media_uri, media_mime=media_mime,
+            status="received",
+        ))
         bill.run_id = run_id
         session.commit()
-        return bill.id, inbound.id
+        return bill.id
 
 
-def already_processed(msg, channel):
+def already_processed(msg: InboundMessage, channel: str) -> bool:
     if channel != "whatsapp":
         return False
     with SessionLocal() as session:
@@ -66,42 +125,119 @@ def already_processed(msg, channel):
         )) is True
 
 
-def mark_processed(msg):
+def mark_processed(wa_ids: list[str], channel: str, bill_id: str) -> None:
     with SessionLocal() as session:
-        row = session.scalar(select(InboundEvent).where(InboundEvent.wa_message_id == msg.wa_message_id))
-        if row:
+        for row in session.scalars(select(InboundEvent).where(InboundEvent.wa_message_id.in_(wa_ids))):
             row.processed = True
-            session.commit()
+        for row in session.scalars(select(Message).where(
+            Message.bill_id == bill_id, Message.channel == channel,
+            Message.wa_message_id.in_(wa_ids), Message.status == "received",
+        )):
+            row.status = "processed"
+        session.commit()
 
 
-async def process_inbound(
-    msg: InboundMessage, channel: Channel, run_id: str | None = None, *, upload: bytes | None = None,
-) -> str:
-    run_id = run_id or uuid.uuid4().hex
-    phone = msg.from_phone.lstrip("+")
-    lock = _sender_locks.setdefault((channel.name, phone), asyncio.Lock())
+def _fire(key: tuple[str, str], batch: Batch) -> None:
+    if _batches.get(key) is batch:
+        del _batches[key]
+    task = batch.loop.create_task(flush(key, batch))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+
+
+async def flush(key: tuple[str, str], batch: Batch) -> None:
+    lock = _run_locks.setdefault(key, asyncio.Lock())
     async with lock:
         try:
-            if await asyncio.to_thread(already_processed, msg, channel.name):
-                return run_id
-            with tempfile.TemporaryDirectory(prefix="freight-inbound-") as temp:
-                docs = []
-                mime = msg.mime
-                if msg.media_id and upload is None:
-                    upload, mime = await asyncio.to_thread(channel.download_media, msg.media_id)
-                if upload is not None:
-                    ext = mimetypes.guess_extension((mime or "").split(";")[0]) or ".bin"
-                    name = Path(msg.filename or f"{msg.wa_message_id}{ext}").name.replace(":", "_")
-                    path = Path(temp) / name
-                    await asyncio.to_thread(path.write_bytes, upload)
-                    docs.append(InputDoc(path=str(path), mime=mime))
-                bill_id, inbound_id = await asyncio.to_thread(prepare_bill, msg, channel.name, run_id, phone)
-                await run_audit(
-                    docs, phone, msg.text, bill_id=bill_id, run_id=run_id,
-                    channel=channel.name, inbound_id=inbound_id,
-                )
-            if channel.name == "whatsapp":
-                await asyncio.to_thread(mark_processed, msg)
+            await run_audit(
+                [], batch.phone, None, bill_id=batch.bill_id, run_id=batch.run_id,
+                channel=batch.channel.name,
+            )
+            await asyncio.to_thread(mark_processed, batch.wa_ids, batch.channel.name, batch.bill_id)
         except Exception:
-            log.exception("Pipeline run %s failed", run_id)
-    return run_id
+            log.exception("Pipeline run %s failed", batch.run_id)
+
+
+async def receive(
+    msg: InboundMessage, channel: Channel, upload: bytes | None = None, *, bill_id: str | None = None,
+) -> Queued:
+    """Store an inbound message and (re)start the sender's quiet-period timer."""
+    phone = msg.from_phone.lstrip("+")
+    key = (channel.name, phone)
+    quiet = settings.inbound_quiet_seconds
+    loop = asyncio.get_running_loop()
+    lock = _receive_locks.setdefault(key, asyncio.Lock())
+    async with lock:
+        if await asyncio.to_thread(already_processed, msg, channel.name):
+            return Queued(msg.wa_message_id, bill_id or "", None, quiet)
+        mime = msg.mime
+        if msg.media_id and upload is None:
+            upload, mime = await asyncio.to_thread(channel.download_media, msg.media_id)
+        batch = _batches.get(key)
+        if batch is not None and (batch.loop is not loop or (bill_id and batch.bill_id != bill_id)):
+            if batch.timer:
+                batch.timer.cancel()
+            if batch.loop is loop:  # a different bill was targeted: run the pending one now
+                _fire(key, batch)
+            else:
+                del _batches[key]
+            batch = None
+        run_id = batch.run_id if batch else uuid.uuid4().hex
+        stored_bill = await asyncio.to_thread(
+            persist_inbound, msg, channel.name, phone, upload, mime,
+            batch.bill_id if batch else bill_id, run_id,
+        )
+        if batch is None:
+            batch = Batch(bill_id=stored_bill, run_id=run_id, channel=channel, phone=phone, loop=loop)
+            _batches[key] = batch
+        batch.wa_ids.append(msg.wa_message_id)
+        if batch.timer:
+            batch.timer.cancel()
+        batch.timer = loop.call_later(quiet, _fire, key, batch)
+    return Queued(msg.wa_message_id, batch.bill_id, batch.run_id, quiet)
+
+
+def idle() -> bool:
+    """True when no inbound batch is waiting for its quiet period or running."""
+    return not _batches and not _tasks
+
+
+async def shutdown() -> None:
+    """Stop the timers. Inbound content is already stored; recovery re-queues it on startup."""
+    for batch in _batches.values():
+        if batch.timer:
+            batch.timer.cancel()
+    _batches.clear()
+    if _tasks:
+        await asyncio.gather(*_tasks, return_exceptions=True)
+
+
+async def recover() -> int:
+    """Re-queue inbound messages that were stored but not audited before a restart."""
+    def pending():
+        with SessionLocal() as session:
+            return session.execute(select(
+                Message.channel, Message.phone, Message.bill_id, Message.wa_message_id,
+            ).where(
+                Message.direction == Direction.IN, Message.status == "received",
+                Message.bill_id.is_not(None), Message.channel.in_(["simulator", "whatsapp"]),
+            ).order_by(Message.seq)).all()
+
+    try:
+        rows = await asyncio.to_thread(pending)
+    except Exception:
+        log.exception("Could not look for unprocessed inbound messages")
+        return 0
+    loop = asyncio.get_running_loop()
+    for channel, phone, bill_id, wa_id in rows:
+        key = (channel, phone or "")
+        batch = _batches.get(key)
+        if batch is None or batch.bill_id != bill_id:
+            batch = Batch(bill_id=bill_id, run_id=uuid.uuid4().hex, channel=channel_for(channel),
+                          phone=phone or "", loop=loop)
+            _batches[key] = batch
+        batch.wa_ids.append(wa_id)
+        if batch.timer:
+            batch.timer.cancel()
+        batch.timer = loop.call_later(settings.inbound_quiet_seconds, _fire, key, batch)
+    return len(rows)

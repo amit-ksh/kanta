@@ -3,37 +3,28 @@
 import Link from "next/link";
 import { MessageCircle, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Money } from "@/components/audit";
+import { MetaLabel, Money, VerdictChip } from "@/components/audit";
 import { PageHeader } from "@/components/console/PageHeader";
 import { DataProblem, DataSkeleton } from "@/components/console/QueryState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useBills, useBillDetails } from "@/hooks/use-bills";
+import { useBills } from "@/hooks/use-bills";
 import { isOffline } from "@/lib/api";
-import { needsAttention, sampleBills, sampleNeedsAttention } from "@/lib/bill-summary";
-import { bills } from "@/lib/mock";
+import type { Verdict } from "@/lib/mock";
+import { needsAttention, sampleBills } from "@/lib/bill-summary";
 
 export default function InboxPage() {
   const t = useTranslations();
   const query = useBills();
   const sample = !query.data && isOffline(query.error);
-  const flagged = (query.data ?? []).filter((bill) => bill.flagged_count > 0);
-  const details = useBillDetails(flagged.map((bill) => bill.id));
-  const attention = new Set(sample
-    ? bills.filter(sampleNeedsAttention).map((bill) => bill.id)
-    : flagged.filter((_, i) => needsAttention(details[i].data)).map((bill) => bill.id));
   const rows = [...(query.data ?? (sample ? sampleBills : []))]
-    .sort((a, b) => Number(attention.has(b.id)) - Number(attention.has(a.id)));
-  const sorting = details.some((detail) => detail.isPending);
-  const detailError = details.some((detail) => detail.isError);
+    .sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)));
+  const verdicts = ["ASK", "HOLD", "DISPUTE", "REDUCE", "APPROVE"] as const;
 
   return (
     <>
       <PageHeader eyebrow={t("inbox.eyebrow")} title={t("inbox.title")} />
       {query.isError && <DataProblem sample={sample} retry={() => void query.refetch()} />}
-      {detailError && <DataProblem message={t("inbox.sortError")} retry={() => details.forEach((detail) => {
-        if (detail.isError) void detail.refetch();
-      })} />}
-      {query.isPending || sorting ? <DataSkeleton /> : rows.length > 0 ? (
+      {query.isPending ? <DataSkeleton /> : rows.length > 0 ? (
         <Table>
           <TableHeader>
             <TableRow>
@@ -49,12 +40,15 @@ export default function InboxPage() {
           </TableHeader>
           <TableBody>
             {rows.map((bill) => {
-              const flagged = attention.has(bill.id);
+              const flagged = needsAttention(bill);
               const href = `/audits/${encodeURIComponent(bill.id)}`;
               const whatsapp = bill.received_via === "whatsapp" || bill.received_via === "simulator";
               return (
                 <TableRow key={bill.id} className={flagged ? "relative bg-muted" : "relative"}>
-                  <TableCell className="font-medium">{bill.transporter ?? t("common.unknown")}</TableCell>
+                  <TableCell className="font-medium">
+                    {bill.transporter ?? t("common.unknown")}
+                    {bill.reply_lang && <MetaLabel as="p" className="mt-0.5">{bill.reply_lang === "hi" ? "HI" : "EN"}</MetaLabel>}
+                  </TableCell>
                   <TableCell className="font-mono text-[13px]">
                     <Link href={href} className="underline underline-offset-4 after:absolute after:inset-0">{bill.bill_no ?? bill.id}</Link>
                   </TableCell>
@@ -71,6 +65,11 @@ export default function InboxPage() {
                   <TableCell>
                     <span className="meta-label">{t(`status.${bill.status}`)}</span>
                     {flagged && <span className="meta-label block text-foreground">{t("status.needs_attention")}</span>}
+                    {bill.verdict_counts && <span className="mt-1 flex flex-wrap gap-1">
+                      {verdicts.filter((verdict) => bill.verdict_counts[verdict] > 0).map((verdict) => (
+                        <VerdictChip key={verdict} verdict={verdict.toLowerCase() as Verdict} count={bill.verdict_counts[verdict]} />
+                      ))}
+                    </span>}
                   </TableCell>
                 </TableRow>
               );

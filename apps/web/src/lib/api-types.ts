@@ -175,6 +175,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transporters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Transporters */
+        get: operations["list_transporters_api_transporters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/{message_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release */
+        post: operations["release_api_messages__message_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/bills/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Bill */
+        get: operations["get_public_bill_api_public_bills__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/bills/{token}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Public File */
+        post: operations["upload_public_file_api_public_bills__token__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -196,23 +264,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AcceptedMessage */
-        AcceptedMessage: {
-            /**
-             * Status
-             * @default accepted
-             * @constant
-             */
-            status: "accepted";
-            /** Wa Message Id */
-            wa_message_id: string;
-            /** Run Id */
-            run_id: string;
-        };
         /** ApprovalRequest */
         ApprovalRequest: {
             /** Approver */
             approver: string;
+        };
+        /** Attachment */
+        Attachment: {
+            /** Name */
+            name: string;
+            /** Mime */
+            mime: string | null;
+            /** Url */
+            url: string;
         };
         /** AuditLine */
         AuditLine: {
@@ -248,27 +312,13 @@ export interface components {
              * @default
              */
             explanation: string;
+            /**
+             * Transporter Reason
+             * @default
+             */
+            transporter_reason: string;
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
-        };
-        /** AuditMessage */
-        AuditMessage: {
-            /**
-             * Lang
-             * @enum {string}
-             */
-            lang: "en" | "hi";
-            /** Body */
-            body: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "summary" | "question" | "dispute";
-            /** Guard Passed */
-            guard_passed: boolean;
-            /** Guard Reasons */
-            guard_reasons?: string[];
         };
         /** BillDetail */
         BillDetail: {
@@ -309,7 +359,7 @@ export interface components {
              */
             needs_human_approval: boolean;
             /** Messages */
-            messages?: components["schemas"]["AuditMessage"][];
+            messages?: components["schemas"]["BillMessage"][];
             /** Run Id */
             run_id?: string | null;
             /** Id */
@@ -317,6 +367,12 @@ export interface components {
             status: components["schemas"]["BillStatus"];
             /** Extracted Fields */
             extracted_fields?: components["schemas"]["FieldDetail"][];
+            /** Overrides */
+            overrides?: components["schemas"]["OverrideOut"][];
+            /** Transcripts */
+            transcripts?: components["schemas"]["TranscriptOut"][];
+            /** Public Url */
+            public_url: string;
         };
         /** BillListItem */
         BillListItem: {
@@ -344,6 +400,43 @@ export interface components {
             created_at: string;
             /** Run Id */
             run_id: string | null;
+            verdict_counts: components["schemas"]["VerdictCounts"];
+            /** Open Questions */
+            open_questions: number;
+            /**
+             * Reply Lang
+             * @enum {string}
+             */
+            reply_lang: "en" | "hi";
+        };
+        /** BillMessage */
+        BillMessage: {
+            /** Id */
+            id: string;
+            /** Seq */
+            seq: number;
+            /** Kind */
+            kind: string;
+            /** Lang */
+            lang: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "needs_review" | "blocked" | "sent" | "delivery_failed";
+            /** Guard Reasons */
+            guard_reasons: string[];
+            /** Released By */
+            released_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Guard Passed */
+            guard_passed: boolean;
         };
         /**
          * BillStatus
@@ -359,19 +452,24 @@ export interface components {
             /** File */
             file?: string | null;
         };
+        /** Body_upload_public_file_api_public_bills__token__files_post */
+        Body_upload_public_file_api_public_bills__token__files_post: {
+            /** File */
+            file: string;
+        };
         /** ConversationMessage */
         ConversationMessage: {
             /** Id */
             id: string;
+            /** Seq */
+            seq: number;
             direction: components["schemas"]["Direction"];
             /** Body */
             body: string | null;
             /** Lang */
             lang: string | null;
-            /** Media Uri */
-            media_uri: string | null;
-            /** Media Mime */
-            media_mime: string | null;
+            /** Status */
+            status: string;
             /** Bill Id */
             bill_id: string | null;
             /**
@@ -379,6 +477,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            attachment: components["schemas"]["Attachment"] | null;
+            /** Media Uri */
+            media_uri: string | null;
+            /** Media Mime */
+            media_mime: string | null;
         };
         /**
          * Direction
@@ -441,6 +544,11 @@ export interface components {
             payable_amount: number | string | null;
             /** Note */
             note: string;
+            /**
+             * By
+             * @default Controller
+             */
+            by: string;
         };
         /**
          * MatchBand
@@ -455,6 +563,128 @@ export interface components {
             label: string;
             /** Score */
             score: number;
+        };
+        /** OverrideOut */
+        OverrideOut: {
+            /** Line No */
+            line_no: number | null;
+            verdict: components["schemas"]["Verdict"];
+            /** Payable Amount */
+            payable_amount: string | null;
+            /** Note */
+            note: string;
+            /** By */
+            by: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** PublicBill */
+        PublicBill: {
+            /** Bill No */
+            bill_no: string | null;
+            /** Transporter Name */
+            transporter_name: string | null;
+            status: components["schemas"]["BillStatus"];
+            /**
+             * Reply Lang
+             * @enum {string}
+             */
+            reply_lang: "en" | "hi";
+            /** Total Billed */
+            total_billed: string;
+            /** Total Payable */
+            total_payable: string;
+            /** Open Questions */
+            open_questions: number;
+            /** Lines */
+            lines: components["schemas"]["PublicLine"][];
+        };
+        /** PublicLine */
+        PublicLine: {
+            /** Line No */
+            line_no: number;
+            /** Charge Type */
+            charge_type: string;
+            /** Description */
+            description: string | null;
+            /** Billed Amount */
+            billed_amount: string;
+            /** Payable Amount */
+            payable_amount: string | null;
+            verdict: components["schemas"]["Verdict"];
+            /** Reason */
+            reason: string;
+        };
+        /** PublicUploadResult */
+        PublicUploadResult: {
+            /**
+             * Status
+             * @default queued
+             * @constant
+             */
+            status: "queued";
+            /** Run Id */
+            run_id: string | null;
+        };
+        /** QueuedMessage */
+        QueuedMessage: {
+            /**
+             * Status
+             * @default queued
+             * @constant
+             */
+            status: "queued";
+            /** Wa Message Id */
+            wa_message_id: string;
+            /** Bill Id */
+            bill_id: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Runs After Seconds */
+            runs_after_seconds: number;
+        };
+        /** ReleaseRequest */
+        ReleaseRequest: {
+            /** Approver */
+            approver: string;
+        };
+        /** TranscriptOut */
+        TranscriptOut: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Lang */
+            lang: string | null;
+            /** Text */
+            text: string;
+            /** Segments */
+            segments: components["schemas"]["TranscriptSpan"][];
+            /** Words */
+            words: components["schemas"]["TranscriptSpan"][];
+        };
+        /** TranscriptSpan */
+        TranscriptSpan: {
+            /** T Start */
+            t_start: number | null;
+            /** T End */
+            t_end: number | null;
+            /** Text */
+            text: string;
+        };
+        /** TransporterOut */
+        TransporterOut: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Preferred Lang */
+            preferred_lang: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -474,6 +704,34 @@ export interface components {
          * @enum {string}
          */
         Verdict: "APPROVE" | "REDUCE" | "DISPUTE" | "HOLD" | "ASK";
+        /** VerdictCounts */
+        VerdictCounts: {
+            /**
+             * Approve
+             * @default 0
+             */
+            APPROVE: number;
+            /**
+             * Reduce
+             * @default 0
+             */
+            REDUCE: number;
+            /**
+             * Dispute
+             * @default 0
+             */
+            DISPUTE: number;
+            /**
+             * Hold
+             * @default 0
+             */
+            HOLD: number;
+            /**
+             * Ask
+             * @default 0
+             */
+            ASK: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -555,7 +813,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AcceptedMessage"];
+                    "application/json": components["schemas"]["QueuedMessage"];
                 };
             };
             /** @description Validation Error */
@@ -800,6 +1058,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_transporters_api_transporters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransporterOut"][];
+                };
+            };
+        };
+    };
+    release_api_messages__message_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_bill_api_public_bills__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBill"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_public_file_api_public_bills__token__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_public_file_api_public_bills__token__files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicUploadResult"];
                 };
             };
             /** @description Validation Error */

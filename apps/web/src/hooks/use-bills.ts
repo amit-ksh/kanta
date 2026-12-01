@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { approve, getBill, listBills, overrideLine, submitApproval, type BillDetail } from "@/lib/api";
+import { approve, getBill, listBills, overrideLine, releaseMessage, submitApproval, type BillDetail } from "@/lib/api";
 
 const billsKey = ["bills"] as const;
 const billOptions = (id: string) => ({
@@ -12,8 +12,8 @@ const billOptions = (id: string) => ({
 });
 
 export const useBills = () => useQuery({ queryKey: billsKey, queryFn: ({ signal }) => listBills(signal), staleTime: 0 });
-export const useBill = (id: string) => useQuery({ ...billOptions(id),
-  refetchInterval: (query) => query.state.data?.status === "DRAFT" ? 2000 : false,
+export const useBill = (id: string, poll = false) => useQuery({ ...billOptions(id),
+  refetchInterval: (query) => poll ? 3000 : query.state.data?.status === "DRAFT" ? 2000 : false,
 });
 export const useBillDetails = (ids: string[]) => useQueries({ queries: ids.map(billOptions) });
 
@@ -27,6 +27,14 @@ function useBillMutation<T>(mutationFn: (input: T) => Promise<BillDetail>) {
       client.setQueryData(queryKey, bill);
       await client.invalidateQueries({ queryKey: billsKey });
     },
+  });
+}
+
+export function useReleaseMessage() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, approver }: { id: string; approver: string }) => releaseMessage(id, approver),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["bill"] }),
   });
 }
 

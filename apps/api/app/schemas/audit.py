@@ -53,6 +53,8 @@ class AuditLine(BaseModel):
     match_band: MatchBand | None = None
     match_candidates: list[MatchCandidate] = Field(default_factory=list)
     explanation: str = ""
+    # What the transporter is told about this line, in reply_lang. Never internal notes.
+    transporter_reason: str = ""
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 
@@ -62,6 +64,7 @@ class AuditMessage(BaseModel):
     kind: Literal["summary", "question", "dispute"]
     guard_passed: bool
     guard_reasons: list[str] = Field(default_factory=list)
+    needs_review: bool = False                     # guard said "Controversial": a human may release it
 
 
 class AuditResult(BaseModel):

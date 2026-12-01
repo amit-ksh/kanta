@@ -6,7 +6,7 @@ import { useState } from "react";
 import { EvidenceHighlight } from "@/components/audit";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { evidenceUrl, type DocumentLink, type EvidenceRef } from "@/lib/api";
+import { evidenceUrl, type DocumentLink, type EvidenceRef, type TranscriptOut } from "@/lib/api";
 import { evidenceDoc, voiceTranscript, type EvidenceTab } from "@/lib/mock";
 import { DataProblem, DataSkeleton } from "./QueryState";
 
@@ -64,8 +64,9 @@ function ImageEvidence({ url, label, overlay }: { url: string; label: string; ov
   );
 }
 
-export function EvidenceViewer({ documents, docId, onSelect, refs, selectedRef, runId, sample, seekKey }: {
+export function EvidenceViewer({ documents, transcripts, docId, onSelect, refs, selectedRef, runId, sample, seekKey }: {
   documents: DocumentLink[];
+  transcripts?: TranscriptOut[];
   docId: string | undefined;
   onSelect: (id: string) => void;
   refs: EvidenceRef[];
@@ -108,7 +109,7 @@ export function EvidenceViewer({ documents, docId, onSelect, refs, selectedRef, 
               {sampleDocs[document.evidence_id as Exclude<EvidenceTab, "voice">]?.map((row) => <div key={row}>{row}</div>)}
             </div>
           ) : document.mime?.startsWith("audio/") || kind === "voice_note" ? (
-            <AudioEvidence url={url} runId={runId} docId={document.evidence_id} lang={document.lang}
+            <AudioEvidence url={url} transcript={transcripts?.find((item) => item.evidence_id === document.evidence_id)} runId={runId} docId={document.evidence_id} lang={document.lang}
               start={selectedRef?.t_start} end={selectedRef?.t_end} seekKey={seekKey} />
           ) : document.mime === "application/pdf" || kind === "bill_pdf" ? (
             <PdfEvidence key={page} url={url} initialPage={page} overlay={(p, size) => overlay(size, p)} />

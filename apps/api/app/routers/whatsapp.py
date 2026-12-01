@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.channels import WhatsAppCloudChannel
 from app.config import settings
 from app.db import SessionLocal
-from app.ingest import process_inbound
+from app.ingest import receive as receive_inbound
 from app.models import InboundEvent
 
 log = logging.getLogger(__name__)
@@ -58,5 +58,5 @@ async def receive(request: Request, background: BackgroundTasks):
             )) is False
             s.commit()
         if pending:
-            background.add_task(process_inbound, msg, channel)
+            background.add_task(receive_inbound, msg, channel)
     return {"status": "ok"}

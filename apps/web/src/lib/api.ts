@@ -7,10 +7,19 @@ export type BillListItem = components["schemas"]["BillListItem"];
 export type AuditLine = components["schemas"]["AuditLine"];
 export type EvidenceRef = components["schemas"]["EvidenceRef"];
 export type DocumentLink = components["schemas"]["DocumentLink"];
+export type BillMessage = components["schemas"]["BillMessage"];
+export type OverrideOut = components["schemas"]["OverrideOut"];
+export type TranscriptOut = components["schemas"]["TranscriptOut"];
+export type TranscriptSpan = components["schemas"]["TranscriptSpan"];
+export type ConversationMessage = components["schemas"]["ConversationMessage"];
+export type PublicBill = components["schemas"]["PublicBill"];
+export type PublicLine = components["schemas"]["PublicLine"];
+export type VerdictCounts = components["schemas"]["VerdictCounts"];
 
 type Bills = paths["/api/bills"]["get"]["responses"][200]["content"]["application/json"];
 type Approval = paths["/api/bills/{bill_id}/approve"]["post"]["requestBody"]["content"]["application/json"];
-type Override = paths["/api/bills/{bill_id}/lines/{line_no}"]["patch"]["requestBody"]["content"]["application/json"];
+type OverrideBody = paths["/api/bills/{bill_id}/lines/{line_no}"]["patch"]["requestBody"]["content"]["application/json"];
+type Override = Omit<OverrideBody, "by"> & { by?: string };
 type Conversation = paths["/api/simulator/conversations/{phone}"]["get"]["responses"][200]["content"]["application/json"];
 type SimulatorPost = paths["/api/simulator/messages"]["post"];
 type SimulatorBody = SimulatorPost["requestBody"]["content"]["multipart/form-data"];
@@ -55,6 +64,25 @@ export function postMessage({ phone, text, file }: Omit<SimulatorBody, "file"> &
   if (file) body.set("file", file);
   return request<Accepted>("/api/simulator/messages", { method: "POST", body });
 }
+
+export const releaseMessage = (id: string, approver: string) => request<BillMessage>(
+  `/api/messages/${encodeURIComponent(id)}/release`,
+  { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approver }) },
+);
+
+export const getPublicBill = (token: string, signal?: AbortSignal) =>
+  request<PublicBill>(`/api/public/bills/${encodeURIComponent(token)}`, { signal });
+
+export function uploadPublicFile(token: string, file: File) {
+  const body = new FormData();
+  body.set("file", file);
+  return request<{ status: "queued"; run_id: string | null }>(
+    `/api/public/bills/${encodeURIComponent(token)}/files`, { method: "POST", body },
+  );
+}
+
+/** Attachment urls from the API are relative (/api/files/<id>). */
+export const absoluteUrl = (url: string) => (/^https?:/.test(url) ? url : `${API_URL}${url}`);
 
 export const eventsUrl = (runId: string) => `${API_URL}/api/runs/${encodeURIComponent(runId)}/events`;
 export const evidenceUrl = (id: string) => `${API_URL}/api/files/${encodeURIComponent(id)}`;

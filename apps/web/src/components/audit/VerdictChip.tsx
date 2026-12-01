@@ -14,7 +14,7 @@ const STYLE: Record<Verdict, { cls: string; Icon: LucideIcon }> = {
 };
 
 /** Verdict = colour + icon + label. Never colour alone. */
-export function VerdictChip({ verdict, className }: { verdict: Verdict; className?: string }) {
+export function VerdictChip({ verdict, count, className }: { verdict: Verdict; count?: number; className?: string }) {
   const t = useTranslations("verdict");
   const { cls, Icon } = STYLE[verdict];
   return (
@@ -27,6 +27,7 @@ export function VerdictChip({ verdict, className }: { verdict: Verdict; classNam
     >
       <Icon aria-hidden="true" className="size-3" strokeWidth={3} />
       {t(verdict)}
+      {count != null && <span className="font-mono">{count}</span>}
     </span>
   );
 }

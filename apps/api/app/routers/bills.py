@@ -2,9 +2,9 @@
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -12,18 +12,35 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_session
-from app.enums import BillStatus, Verdict
-from app.models import Approval, Bill, ExtractedField, LineOverride, Transporter
+from app.enums import BillStatus, Direction, Verdict
+from app.models import (
+    Approval,
+    Bill,
+    BillLine,
+    ExtractedField,
+    LineOverride,
+    Message,
+    Transporter,
+)
 from app.models import Evidence as StoredEvidence
 from app.pipeline.steps.act import dispatch, queue_message
 from app.pipeline.steps.classify import KINDS
-from app.pipeline.steps.reply import approval_message, foreign_identifiers
+from app.pipeline.steps.reply import approval_message, foreign_identifiers, neutral_reason
+from app.public_link import public_url
 from app.schemas.audit import AuditLine, AuditResult, ClassifiedDoc
 from app.schemas.core import EvidenceRef
 from app.state import IllegalTransitionError, transition
 
 router = APIRouter(prefix="/api/bills", tags=["bills"])
 files = APIRouter(prefix="/api/files", tags=["files"])
+
+
+class VerdictCounts(BaseModel):
+    APPROVE: int = 0
+    REDUCE: int = 0
+    DISPUTE: int = 0
+    HOLD: int = 0
+    ASK: int = 0
 
 
 class BillListItem(BaseModel):
@@ -38,6 +55,9 @@ class BillListItem(BaseModel):
     status: BillStatus
     created_at: datetime
     run_id: str | None
+    verdict_counts: VerdictCounts
+    open_questions: int
+    reply_lang: Literal["en", "hi"]
 
 
 class DocumentLink(ClassifiedDoc):
@@ -52,11 +72,51 @@ class FieldDetail(BaseModel):
     evidence: EvidenceRef
 
 
+class OverrideOut(BaseModel):
+    line_no: int | None
+    verdict: Verdict
+    payable_amount: Decimal | None
+    note: str
+    by: str | None
+    at: datetime
+
+
+class TranscriptSpan(BaseModel):
+    t_start: float | None
+    t_end: float | None
+    text: str
+
+
+class TranscriptOut(BaseModel):
+    evidence_id: str
+    lang: str | None
+    text: str
+    segments: list[TranscriptSpan]
+    words: list[TranscriptSpan]
+
+
+class BillMessage(BaseModel):
+    id: str
+    seq: int
+    kind: str
+    lang: str | None
+    body: str
+    status: Literal["draft", "needs_review", "blocked", "sent", "delivery_failed"]
+    guard_reasons: list[str]
+    released_by: str | None
+    created_at: datetime
+    guard_passed: bool
+
+
 class BillDetail(AuditResult):
     id: str
     status: BillStatus
     documents: list[DocumentLink] = Field(default_factory=list)
     extracted_fields: list[FieldDetail] = Field(default_factory=list)
+    overrides: list[OverrideOut] = Field(default_factory=list)
+    transcripts: list[TranscriptOut] = Field(default_factory=list)
+    messages: list[BillMessage] = Field(default_factory=list)  # type: ignore[assignment]
+    public_url: str
 
 
 class ApprovalRequest(BaseModel):
@@ -67,6 +127,7 @@ class LinePatch(BaseModel):
     verdict: Verdict
     payable_amount: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)] | None
     note: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    by: str = Field(default="Controller", min_length=1, max_length=100, pattern=r"\S")
 
 
 def get_row(session: Session, bill_id: str, *, lock: bool = False) -> Bill:
@@ -126,8 +187,64 @@ def detail(session: Session, bill: Bill) -> BillDetail:
         ))
         for row in stored
     ]
-    return BillDetail(**result.model_dump(exclude={"documents"}), id=bill.id, status=bill.status,
-                      documents=documents, extracted_fields=fields)
+    return BillDetail(
+        **result.model_dump(exclude={"documents", "messages"}), id=bill.id, status=bill.status,
+        documents=documents, extracted_fields=fields, overrides=overrides(session, bill),
+        transcripts=transcripts(bill), messages=bill_messages(session, bill),
+        public_url=public_url(bill.id),
+    )
+
+
+def overrides(session: Session, bill: Bill) -> list[OverrideOut]:
+    rows = session.execute(
+        select(LineOverride, BillLine.line_no).join(BillLine, LineOverride.bill_line_id == BillLine.id)
+        .where(BillLine.bill_id == bill.id).order_by(LineOverride.created_at, LineOverride.id)
+    ).all()
+    return [
+        OverrideOut(
+            line_no=line_no, verdict=row.after["verdict"], payable_amount=row.after.get("payable_amount"),
+            note=row.note, by=row.by, at=row.created_at,
+        )
+        for row, line_no in rows
+    ]
+
+
+def _spans(items, text_key: str) -> list[TranscriptSpan]:
+    return [
+        TranscriptSpan(
+            t_start=item.get("start"), t_end=item.get("end"),
+            text=str(item.get("text") or item.get(text_key) or "").strip(),
+        )
+        for item in items or [] if isinstance(item, dict)
+    ]
+
+
+def transcripts(bill: Bill) -> list[TranscriptOut]:
+    return [
+        TranscriptOut(
+            evidence_id=row.id, lang=row.lang, text=row.text or "",
+            segments=_spans(row.transcript_segments, "text"),
+            words=_spans(row.transcript_words, "word"),
+        )
+        for row in sorted(bill.evidence, key=lambda e: e.id) if row.kind == "voice_note"
+    ]
+
+
+def message_out(row: Message) -> BillMessage:
+    guard = row.guard_result or {}
+    return BillMessage(
+        id=row.id, seq=row.seq, kind=row.kind or guard.get("kind") or "summary", lang=row.lang,
+        body=row.body or "", status=row.status or "draft",
+        guard_reasons=list(guard.get("reasons") or []), released_by=row.released_by,
+        created_at=row.created_at, guard_passed=bool(guard.get("passed", True)),
+    )
+
+
+def bill_messages(session: Session, bill: Bill) -> list[BillMessage]:
+    rows = session.scalars(select(Message).where(
+        Message.bill_id == bill.id, Message.direction == Direction.OUT,
+    ).order_by(Message.seq, Message.id)).all()
+    return [message_out(row) for row in rows]
 
 
 @router.get("", response_model=list[BillListItem])
@@ -142,6 +259,11 @@ def list_bills(session: Session = Depends(get_session)):
             total_billed=result.total_billed, total_payable=result.total_payable,
             flagged_count=sum(line.verdict != Verdict.APPROVE for line in result.lines),
             status=bill.status, created_at=bill.created_at, run_id=bill.run_id,
+            verdict_counts=VerdictCounts(**{
+                verdict.value: sum(line.verdict == verdict for line in result.lines)
+                for verdict in Verdict
+            }),
+            open_questions=result.open_questions, reply_lang=result.reply_lang,
         ))
     return out
 
@@ -195,10 +317,7 @@ def submit_approval(bill_id: str, session: Session = Depends(get_session)):
 
 
 @router.post("/{bill_id}/approve", response_model=BillDetail)
-def approve(
-    bill_id: str, request: ApprovalRequest, background: BackgroundTasks,
-    session: Session = Depends(get_session),
-):
+def approve(bill_id: str, request: ApprovalRequest, session: Session = Depends(get_session)):
     bill = get_row(session, bill_id, lock=True)
     result = require_current_audit(session, bill)
     if result.open_questions:
@@ -212,7 +331,8 @@ def approve(
     message_id = queue_message(session, bill, draft, f"{bill.id}:approval")
     session.commit()
     if message_id:
-        background.add_task(dispatch, [message_id])
+        dispatch([message_id])  # sent before replying, so the response shows the delivery status
+        session.expire_all()
     return detail(session, bill)
 
 
@@ -234,8 +354,10 @@ def patch_line(bill_id: str, line_no: int, patch: LinePatch, session: Session = 
     line.verdict = row.verdict = patch.verdict
     line.payable_amount = row.payable_amount = patch.payable_amount
     line.explanation = row.explanation = patch.note.strip()
+    line.transporter_reason = neutral_reason(patch.verdict, result.reply_lang)
     after = line.model_dump(mode="json", include={"verdict", "payable_amount", "explanation"})
-    session.add(LineOverride(bill_line_id=row.id, before=before, after=after, note=line.explanation))
+    session.add(LineOverride(bill_line_id=row.id, before=before, after=after,
+                             note=line.explanation, by=patch.by.strip()))
     recalculate(result)
     target = BillStatus.WAITING_ON_TRANSPORTER if result.open_questions else BillStatus.AUDITED
     if bill.status != target:

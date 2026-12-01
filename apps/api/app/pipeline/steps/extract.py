@@ -438,7 +438,11 @@ def run(ctx: dict) -> StepResult:
                     if kind == "voice_note":
                         voice = {**(read.get("voice") or {}), "segments": segments}
                 row.text, row.transcript_segments = text, segments
-                lang = declared_lang or (language(text) if text else row.lang)
+                row.transcript_words = (voice or {}).get("words") or None
+                # Whisper's detected language is reliable for audio; for text, the script itself
+                # decides (the reader can report "en" for any plain-text file, even Devanagari).
+                declared = declared_lang if kind == "voice_note" else None
+                lang = declared or (language(text) if text else row.lang)
                 if not text.strip():
                     extraction_attempts[row.id] = [
                         {"engine": "code", "model": None, "error": "no document text"},

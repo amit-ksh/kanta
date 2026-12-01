@@ -10,6 +10,32 @@ from app.models import Bill, Evidence, Message, Transporter
 from app.pipeline.runner import StepResult
 
 
+def store_evidence(
+    session, bill: Bill, data: bytes, name: str, mime: str | None, *, kind: str = "unknown",
+    text: str | None = None,
+) -> tuple[Evidence, bool]:
+    """Persist one received file as evidence on the bill. Identical bytes reuse the stored row."""
+    digest = hashlib.sha256(data).hexdigest()
+    existing = session.scalar(select(Evidence).where(
+        Evidence.bill_id == bill.id, Evidence.sha256 == digest,
+    ).limit(1))
+    if existing:
+        return existing, False
+    target = settings.upload_path / bill.id
+    target.mkdir(parents=True, exist_ok=True)
+    safe_name = Path(name).name.replace(":", "_")[:120] or "upload"
+    dest = target / f"{digest}_{safe_name}"
+    dest.write_bytes(data)
+    row = Evidence(
+        bill_id=bill.id, kind=kind or "unknown", text=text, file_uri=str(dest),
+        mime=(mime or mimetypes.guess_type(safe_name)[0] or "application/octet-stream").split(";")[0],
+        sha256=digest,
+    )
+    session.add(row)
+    session.flush()
+    return row, True
+
+
 def run(ctx: dict) -> StepResult:
     with SessionLocal() as session:
         bill = session.get(Bill, ctx["bill_id"], with_for_update=True) if ctx["bill_id"] else None
@@ -24,8 +50,7 @@ def run(ctx: dict) -> StepResult:
             session.add(bill)
             session.flush()
 
-        target = settings.upload_path / bill.id
-        target.mkdir(parents=True, exist_ok=True)
+        target = (settings.upload_path / bill.id).resolve()
         by_hash = {e.sha256: e for e in bill.evidence}
         current = list(ctx["docs"])
         if ctx["text"] and ctx["text"].strip():
@@ -41,20 +66,15 @@ def run(ctx: dict) -> StepResult:
             data = doc["content"].encode() if "content" in doc else path.read_bytes()
             digest = hashlib.sha256(data).hexdigest()
             if digest in by_hash:
-                rejected.append(path.name)
+                # A file already stored for this bill (e.g. at receipt) is not a duplicate upload.
+                if not path.resolve().is_relative_to(target):
+                    rejected.append(path.name)
                 row = by_hash[digest]
             else:
-                safe_name = path.name.replace(":", "_")[:120] or "upload"
-                dest = target / f"{digest}_{safe_name}"
-                dest.write_bytes(data)
-                mime = (doc["mime"] or mimetypes.guess_type(path.name)[0]
-                        or "application/octet-stream").split(";")[0]
-                row = Evidence(
-                    bill_id=bill.id, kind=doc["declared_kind"] or "unknown",
-                    text=doc.get("content"), file_uri=str(dest), mime=mime, sha256=digest,
+                row, _ = store_evidence(
+                    session, bill, data, path.name, doc["mime"],
+                    kind=doc["declared_kind"] or "unknown", text=doc.get("content"),
                 )
-                session.add(row)
-                session.flush()
                 by_hash[digest] = row
                 if "content" not in doc:
                     sources[row.id] = str(path)
@@ -65,7 +85,8 @@ def run(ctx: dict) -> StepResult:
         evidence = [
             {"id": row.id, "path": row.file_uri, "source": sources.get(row.id), "mime": row.mime,
              "hint": row.kind, "lang": row.lang}
-            for row in by_hash.values()
+            for row in sorted(by_hash.values(), key=lambda e: (
+                e.created_at.timestamp() if e.created_at else 0.0, e.id))
         ]
         return StepResult({
             "bill_id": bill.id, "transporter_id": bill.transporter_id, "evidence": evidence,
