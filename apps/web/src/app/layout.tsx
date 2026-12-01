@@ -9,8 +9,8 @@ const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "600"], variab
 const deva = Noto_Sans_Devanagari({ subsets: ["devanagari", "latin"], weight: ["400", "600", "700"], variable: "--font-deva-next", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Freight Audit",
-  description: "Evidence-first audit of transporter bills against rate contracts.",
+  title: "Kanta — Freight bill audit",
+  description: "Kanta audits transporter freight bills on WhatsApp, in Hindi and English, against your rate contracts.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

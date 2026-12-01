@@ -14,8 +14,8 @@ export default async function SimulatorPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} />
-      <div className="flex flex-col items-center gap-6 p-6">
-        <p className="max-w-md text-center text-sm text-muted-foreground">{t("subtitle")}</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-3 p-4 md:p-5">
+        <p className="hidden max-w-md text-center text-sm text-muted-foreground sm:block">{t("subtitle")}</p>
         <WhatsAppSimulator key={query.phone} senders={senders} initialPhone={query.phone} />
       </div>
     </>

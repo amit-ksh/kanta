@@ -6,9 +6,9 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
   return (
     <NextIntlClientProvider>
       <Providers>
-        <div className="flex min-h-screen flex-col md:flex-row">
+        <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
           <ConsoleNav />
-          <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+          <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</main>
         </div>
       </Providers>
     </NextIntlClientProvider>

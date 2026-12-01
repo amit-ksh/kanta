@@ -1,7 +1,7 @@
 {
   "brand": {
-    "name": "Freight",
-    "suffix": "Audit"
+    "name": "Kanta",
+    "tagline": "Freight bill audit on WhatsApp"
   },
   "nav": {
     "inbox": "Inbox",
@@ -400,63 +400,156 @@
     "language": "Language"
   },
   "landing": {
-    "eyebrow": "Infer-a-Thon · Freight Audit Agent",
-    "headlineA": "Freight bills audited on WhatsApp,",
-    "headlineB": "in Hindi and English",
-    "pitch": "Send a bill, LR or proof-of-delivery photo, or a driver’s voice note. The agent checks each charge against the contract, replies on WhatsApp, and queues the payable amount for human approval.",
-    "cta": "Open console",
-    "ctaSimulator": "Try the simulator",
-    "photoAlt": "An orange Indian freight truck at a steel warehouse loading yard",
-    "proofTitle": "Online evaluation",
-    "proofDescription": "Results from labelled freight cases audited with live SIE models.",
-    "baseline": "Baseline cases passed",
-    "subset": "After quality fixes (20-case set)",
-    "payable": "Exact bill totals across {cases, number} cases after quality fixes",
+    "nav": {
+      "label": "Main",
+      "product": "Product",
+      "how": "How it works",
+      "proof": "Proof",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "console": "Open console",
+      "demo": "Book a demo"
+    },
+    "eyebrow": "Freight bill audit on WhatsApp",
+    "headlineA": "Stop overpaying freight bills.",
+    "headlineB": "Audit every bill before you pay.",
+    "pitch": "Kanta reads transporter bills, LR photos and voice notes on WhatsApp, in Hindi and English. It checks each charge against your contract and asks you before anything is paid.",
+    "audience": "For finance and logistics teams at Indian manufacturers.",
+    "heroAlt": "Kanta audit screen showing a freight bill, its voice note evidence and the verdict for each charge",
+    "phoneAlt": "The page a transporter sees on a phone, with the audit result for their bill",
+    "proofTitle": "Tested on real freight cases",
+    "proofDescription": "Results from labelled freight cases, audited with live SIE models. Built for the Superlinked Infer-a-Thon.",
+    "baseline": "Cases passed in the first test",
+    "subset": "Cases passed after quality fixes (20-case set)",
+    "payable": "Exact payable totals across {cases, number} cases",
     "ratio": "{correct, number}/{total, number}",
+    "tagModels": "Runs on SIE models",
+    "tagLanguages": "Hindi + English",
     "problemTitle": "Where freight bills leak money",
-    "problemDescription": "Accounts teams check detention, extra drops, wrong vehicle rates and duplicate LRs by piecing together bills, contracts and WhatsApp evidence.",
+    "problemDescription": "Accounts teams check waiting charges, extra drops, wrong vehicle rates and repeated LRs by hand. They piece together bills, contracts and WhatsApp chats.",
     "logistics": "India’s logistics cost as a share of GDP, FY24",
     "invoiceErrors": "Freight invoices with errors, industry estimate",
     "rateLeakage": "Freight spend lost to rate leakage, vendor estimate",
-    "workflowTitle": "From WhatsApp to approval",
+    "workflowTitle": "How it works",
+    "workflowDescription": "From a WhatsApp message to an approved payment, in eight plain steps.",
     "steps": {
       "ingest": {
-        "title": "Ingest",
-        "description": "Receive bills, photos and voice notes through WhatsApp or the simulator."
+        "title": "Receive",
+        "description": "The transporter sends a bill, photo or voice note on WhatsApp."
       },
       "classify": {
-        "title": "Classify",
-        "description": "Identify bills, LRs, proof of delivery, e-way bills and driver messages."
+        "title": "Sort",
+        "description": "Kanta sees what each file is: a bill, an LR, proof of delivery or a message."
       },
       "extract": {
-        "title": "Extract",
-        "description": "Read charge lines, references and delivery times with evidence links."
+        "title": "Read",
+        "description": "It reads every charge and links it back to the source."
       },
       "match": {
         "title": "Match",
-        "description": "Find the shipment and contract rate. Ask the transporter when the evidence is unclear."
+        "description": "It finds the trip and your contract rate. If unsure, it asks."
       },
       "rules": {
-        "title": "Apply rules",
-        "description": "Check rates, free time, drops and duplicates. Calculate amounts with decimal arithmetic."
+        "title": "Check",
+        "description": "Rates, free hours, extra drops and repeats are checked. Fixed rules work out the amounts, not guesses."
       },
       "decide": {
         "title": "Decide",
-        "description": "Record each verdict and explain it using the verified facts."
+        "description": "Each charge gets a clear verdict and a reason."
       },
       "reply": {
-        "title": "Reply and guard",
-        "description": "Draft a Hindi or English reply and screen it before it can be sent."
+        "title": "Reply",
+        "description": "A Hindi or English reply is written and checked before it is sent."
       },
       "approve": {
-        "title": "Approve and act",
-        "description": "A controller approves the payable amount before payment export."
+        "title": "Approve",
+        "description": "You approve the payable amount. Only then is the payment file made."
       }
     },
-    "modelsTitle": "SIE models used",
+    "featuresTitle": "What you get",
+    "features": {
+      "reads": {
+        "title": "Reads bills, photos and voice notes",
+        "description": "PDFs, LR and delivery photos, and Hindi or English voice notes."
+      },
+      "match": {
+        "title": "Matches to your contract",
+        "description": "Every match has a confidence score you can see."
+      },
+      "asks": {
+        "title": "Asks instead of guessing",
+        "description": "When the evidence is unclear, it sends the transporter a question."
+      },
+      "replies": {
+        "title": "Replies in the transporter’s language",
+        "description": "Every message is checked before it goes out."
+      },
+      "approval": {
+        "title": "Nothing is paid without your approval",
+        "description": "A person signs off on every payable amount."
+      },
+      "export": {
+        "title": "Payment-ready export",
+        "description": "Approved bills download as a file for your payment run."
+      }
+    },
+    "screensTitle": "See it working",
+    "screens": {
+      "dashboard": {
+        "alt": "Kanta dashboard with bills audited, billed and payable totals, savings and a daily trend chart",
+        "caption": "Dashboard: savings and trends"
+      },
+      "audit": {
+        "alt": "Kanta audit view with the bill evidence on the left and each charge with its verdict on the right",
+        "caption": "Audit: every charge, with proof"
+      },
+      "phone": {
+        "alt": "The mobile page a transporter sees for their bill",
+        "caption": "Transporter page: no login, in Hindi or English"
+      }
+    },
+    "pricingTitle": "Pay for savings, not software",
+    "pricingDescription": "Simple terms. Pricing is indicative until we talk.",
+    "plans": {
+      "pilot": {
+        "name": "Pilot",
+        "price": "Free for 30 days",
+        "description": "Run your own bills through Kanta.",
+        "points": [
+          "Real bills and contracts",
+          "Hindi and English on WhatsApp",
+          "No setup fee"
+        ]
+      },
+      "growth": {
+        "name": "Growth",
+        "price": "A share of verified savings",
+        "description": "You pay only on savings you approve.",
+        "points": [
+          "Full audit and approval flow",
+          "Payment-ready export",
+          "Support by email and WhatsApp"
+        ]
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "price": "Custom",
+        "description": "For large networks and special needs.",
+        "points": [
+          "Your ERP and systems",
+          "Your hosting and security rules",
+          "Dedicated onboarding"
+        ]
+      }
+    },
+    "modelsTitle": "Built with SIE",
+    "modelsDescription": "The models behind each step.",
     "models": {
       "classify": "Document and intent classification",
       "documents": "PDF to Markdown",
+      "document": "PDF to Markdown",
+      "transcribe": "Hindi and English transcription",
+      "reply": "Reply drafting",
       "ocr": "Image OCR",
       "speech": "Hindi and English transcription",
       "extract": "Table extraction",
@@ -469,9 +562,39 @@
       "draft": "Reply drafting",
       "pii": "Personal data detection"
     },
-    "event": "Infer-a-Thon · Track 1",
     "rolePrimary": "primary",
-    "roleFallback": "fallback"
+    "roleFallback": "fallback",
+    "faqTitle": "Questions",
+    "faq": {
+      "data": {
+        "q": "Is my data safe?",
+        "a": "Your bills and contracts are used only to audit your freight. Personal details are detected and removed before text goes to a language model."
+      },
+      "number": {
+        "q": "Do I need a new WhatsApp number?",
+        "a": "Kanta works through a WhatsApp Business number. Transporters keep chatting the way they already do."
+      },
+      "languages": {
+        "q": "Which languages work?",
+        "a": "Hindi and English, for bills, voice notes and replies. Each transporter gets replies in their own language."
+      },
+      "erp": {
+        "q": "Can I export to my ERP?",
+        "a": "Approved bills download as a payment-ready file. We can match the format your team uses."
+      },
+      "accuracy": {
+        "q": "How accurate is it?",
+        "a": "On our labelled test cases, the payable total was exact every time. See the numbers above. When Kanta is unsure, it asks instead of guessing."
+      },
+      "approval": {
+        "q": "Does a person approve payments?",
+        "a": "Yes. Kanta prepares the audit. A person approves every payable amount before any payment file is made."
+      }
+    },
+    "ctaTitle": "See Kanta on your own freight bills.",
+    "ctaDescription": "Book a short demo, or open the console and try it now.",
+    "footerLinks": "Links",
+    "copyright": "© Kanta"
   },
   "dashboard": {
     "title": "Audit dashboard",

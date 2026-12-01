@@ -4,6 +4,7 @@ import { Upload } from "lucide-react";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { KantaLogo } from "@/components/brand/KantaMark";
 import { VerdictChip } from "@/components/audit/VerdictChip";
 import { Button } from "@/components/ui/button";
 import { ApiError, getPublicBill, uploadPublicFile } from "@/lib/api";
@@ -31,7 +32,7 @@ function NotFound({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void
   const t = useTranslations("t");
   return (
     <div lang={lang} className={cn("mx-auto min-h-screen w-full max-w-[460px] bg-white", lang === "hi" && "deva")}>
-      <header className="flex justify-end bg-ink px-4 py-3"><Toggle lang={lang} setLang={setLang} /></header>
+      <header className="flex items-center justify-between bg-ink px-4 py-3"><KantaLogo tone="dark" markClassName="size-7" className="[&>span:last-child]:text-[22px]" /><Toggle lang={lang} setLang={setLang} /></header>
       <main className="space-y-3 p-6">
         <h1 className="text-2xl font-bold">{t("notFoundTitle")}</h1>
         <p className="text-[15px]">{t("notFoundBody")}</p>
@@ -74,12 +75,13 @@ function Inner({ token, lang, query, choose }: {
   return (
     <div lang={lang} className={cn("mx-auto min-h-screen w-full max-w-[460px] bg-white", lang === "hi" && "deva")}>
       <header className="bg-ink px-4 py-5 text-white">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="meta-label min-w-0 truncate text-[#9A9A9A]">
-            {bill ? `${t("bill")} · ${bill.bill_no ?? ""}` : t("bill")}
-          </span>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <KantaLogo tone="dark" markClassName="size-7" className="[&>span:last-child]:text-[22px]" />
           <Toggle lang={lang} setLang={choose} />
         </div>
+        <p className="meta-label mb-2 truncate text-[#9A9A9A]">
+          {bill ? `${t("bill")} · ${bill.bill_no ?? ""}` : t("bill")}
+        </p>
         {bill ? (
           <>
             {bill.transporter_name && <p className="mb-1 text-[13px] text-[#bbb]">{bill.transporter_name}</p>}

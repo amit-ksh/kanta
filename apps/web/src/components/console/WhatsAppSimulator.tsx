@@ -30,7 +30,7 @@ export function WhatsAppSimulator({ senders = offlineSenders, initialPhone }: {
   if (!phone) return <p className="text-sm text-muted-foreground">{t("noSenders")}</p>;
 
   return (
-    <div className="flex w-full max-w-sm flex-col gap-3">
+    <div className="flex min-h-0 w-full max-w-sm flex-1 flex-col gap-3">
       <label className="grid gap-1 text-sm">
         {t("sender")}
         <select className="h-10 w-full border border-input bg-background px-3" value={phone} onChange={(event) => setPhone(event.target.value)}>
@@ -124,11 +124,11 @@ function Conversation({ phone }: { phone: string }) {
   }
 
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {query.isError && <DataProblem sample={sample} retry={() => void query.refetch()} />}
-      <div className="overflow-hidden rounded-[28px] border-[10px] border-ink bg-wa-canvas">
+      <div className="flex min-h-[380px] flex-1 flex-col overflow-hidden rounded-[28px] border-[10px] border-ink bg-wa-canvas">
         <div className="bg-secondary px-3.5 py-2.5 text-[13px] font-semibold text-secondary-foreground">{t("contact")}</div>
-        <div ref={logRef} className="flex h-[420px] flex-col gap-2 overflow-y-auto p-3 text-ink" role="log" aria-live="polite">
+        <div ref={logRef} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 text-ink" role="log" aria-live="polite">
           {query.isPending && <DataSkeleton rows={3} />}
           {!query.isPending && !query.isError && messages.length === 0 && <p className="p-2 text-sm">{t("empty")}</p>}
           {messages.map((message) => {
@@ -188,6 +188,6 @@ function Conversation({ phone }: { phone: string }) {
       {billId && <Button asChild size="sm" className="self-start">
         <Link href={`/audits/${encodeURIComponent(billId)}`}>{t("viewAudit")} <ArrowUpRight aria-hidden /></Link>
       </Button>}
-    </>
+    </div>
   );
 }

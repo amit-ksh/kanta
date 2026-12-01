@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useBills } from "@/hooks/use-bills";
 import { cn } from "@/lib/utils";
+import { KantaLogo } from "@/components/brand/KantaMark";
 import { LocaleToggle } from "@/components/locale-toggle";
 
 const ITEMS = [
@@ -22,10 +23,8 @@ const ITEMS = [
 function Brand() {
   const t = useTranslations("brand");
   return (
-    <Link href="/" className="font-display block px-5 pb-5 text-[22px] text-white">
-      {t("name")}
-      <span className="text-primary">/</span>
-      {t("suffix")}
+    <Link href="/" aria-label={`${t("name")} · ${t("tagline")}`} className="block px-5 pb-5">
+      <KantaLogo tone="dark" />
     </Link>
   );
 }
@@ -49,7 +48,7 @@ export function ConsoleNav() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[200px] shrink-0 flex-col bg-sidebar py-5 text-sidebar-foreground md:flex">
+      <aside className="hidden h-full w-[200px] shrink-0 flex-col bg-sidebar py-5 text-sidebar-foreground md:flex">
         <Brand />
         <nav aria-label={t("primary")} className="flex-1">
           {ITEMS.map((it, i) => {

@@ -198,27 +198,29 @@ async function DailyTrend({ data }: { data: Dashboard["daily"] }) {
   const x = (i: number) => (i + 0.5) * width / data.length;
   const fmt = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", timeZone: "UTC" });
   const billedWidth = Math.max(2, width / data.length - 3);
+  const savingsWidth = Math.max(2, billedWidth * 0.55);
   return (
     <figure>
       <figcaption className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <span className="inline-flex items-center gap-2"><i className="h-2 w-3 bg-[var(--steel-300)]" aria-hidden="true" />{c("billed")}</span>
-        <span className="inline-flex items-center gap-2"><i className="h-0.5 w-3 bg-ink" aria-hidden="true" />{t("savings")}</span>
+        <span className="inline-flex items-center gap-2"><i className="size-2.5 bg-[var(--steel-500)]" aria-hidden="true" />{c("billed")}</span>
+        <span className="inline-flex items-center gap-2"><i className="size-2.5 bg-primary" aria-hidden="true" />{t("savings")}</span>
         <span className="ml-auto font-mono text-muted-foreground">{formatINR(peak, true)}</span>
       </figcaption>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full bg-muted" role="img" aria-label={t("trendDescription")}>
-        {[0, 0.5, 1].map((part) => <line key={part} x1={0} x2={width} y1={y(high * part)} y2={y(high * part)} stroke="var(--border)" />)}
+        {[0, 0.5, 1].map((part) => <line key={part} x1={0} x2={width} y1={y(high * part)} y2={y(high * part)} stroke="var(--steel-200)" strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
         {data.map((day, i) => <rect key={day.date} x={x(i) - billedWidth / 2} y={y(Number(day.billed))} width={billedWidth}
-          height={Math.max(0, y(0) - y(Number(day.billed)))} fill="var(--steel-300)" />)}
-        <polyline points={data.map((day, i) => `${x(i)},${y(Number(day.savings))}`).join(" ")}
-          fill="none" stroke="var(--ink-950)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          height={Math.max(0, y(0) - y(Number(day.billed)))} fill="var(--steel-500)" />)}
+        {data.map((day, i) => Number(day.savings) > 0 && <rect key={`s-${day.date}`} x={x(i) - savingsWidth / 2} y={y(Number(day.savings))} width={savingsWidth}
+          height={Math.max(0, y(0) - y(Number(day.savings)))} fill="var(--signal-500)" />)}
       </svg>
       <div className="mt-2 flex justify-between gap-2 font-mono text-xs text-muted-foreground">
         <span>{fmt(data[0].date)}</span><span>{fmt(data[data.length - 1].date)}</span>
       </div>
       <details className="mt-3">
         <summary className="w-fit cursor-pointer text-sm font-semibold underline underline-offset-4">{t("dailyData")}</summary>
+        <div className="mt-2 border [&_[data-slot=table-container]]:max-h-80 [&_[data-slot=table-container]]:overflow-y-auto">
         <Table>
-          <TableHeader><TableRow><TableHead>{t("date")}</TableHead><TableHead>{t("bills")}</TableHead>
+          <TableHeader className="shadow-[0_1px_0_var(--border)]"><TableRow><TableHead>{t("date")}</TableHead><TableHead>{t("bills")}</TableHead>
             <TableHead className="text-right">{c("billed")}</TableHead><TableHead className="text-right">{t("savings")}</TableHead>
           </TableRow></TableHeader>
           <TableBody>{data.map((day) => (
@@ -228,6 +230,7 @@ async function DailyTrend({ data }: { data: Dashboard["daily"] }) {
             </TableRow>
           ))}</TableBody>
         </Table>
+        </div>
       </details>
     </figure>
   );
