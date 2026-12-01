@@ -1,6 +1,6 @@
 """Reset the dev database to a clean, realistic demo state.
 
-    uv run python scripts/demo_reset.py [--online] [--live CASE_ID ...] [--yes]
+    uv run python scripts/demo_reset.py [--online | --online-demos] [--live CASE_ID ...] [--yes]
 
 1. wipes transactional and master data (bills, evidence, messages, runs, approvals, transporters ...)
    and the stored files,
@@ -263,23 +263,34 @@ def spread(plan: list[tuple[str, str | None]]) -> dict[str, timedelta]:
     return ages
 
 
-def reset(plan: list[tuple[str, str | None]], online: bool, log=print) -> tuple[list[Loaded], list[str]]:
+def reset(
+    plan: list[tuple[str, str | None]], online: bool, log=print, *, online_demos: bool = False,
+) -> tuple[list[Loaded], list[str]]:
     log("Wiping transactional data ...")
     tables = wipe()
     log(f"  wiped: {', '.join(tables)}; removed {clear_uploads()} evidence folders")
-    run_seed()
+    online_cases = {case_id for case_id, _ in plan if online or (online_demos and case_id in DEMO_CASES)}
     ages = spread(plan)
     loaded, failures = [], []
-    for case_id, target in plan:
-        try:
-            bill_id = load_case(case_id, online)
-            move_status(bill_id, target)
-            shift_history(bill_id, ages[case_id])
-            loaded.append(Loaded(case_id, bill_id))
-            log(f"  loaded {case_id}")
-        except Exception as exc:  # keep going so one bad case does not hide the others
-            failures.append(f"{case_id}: {type(exc).__name__}: {exc}")
-            log(f"  FAILED {case_id}: {exc}")
+    previous_mode = settings.offline_mode
+    try:
+        # Seed rate embeddings once so the live runs can use vector matching.
+        settings.offline_mode = "0" if online_cases else "1"
+        run_seed()
+        for case_id, target in plan:
+            live = case_id in online_cases
+            settings.offline_mode = "0" if live else "1"
+            try:
+                bill_id = load_case(case_id, live)
+                move_status(bill_id, target)
+                shift_history(bill_id, ages[case_id])
+                loaded.append(Loaded(case_id, bill_id))
+                log(f"  loaded {case_id}")
+            except Exception as exc:  # keep going so one bad case does not hide the others
+                failures.append(f"{case_id}: {type(exc).__name__}: {exc}")
+                log(f"  FAILED {case_id}: {exc}")
+    finally:
+        settings.offline_mode = previous_mode
     return loaded, failures
 
 
@@ -300,13 +311,15 @@ def print_table(loaded: list[Loaded]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Reset the dev DB to a clean demo state.")
-    parser.add_argument("--online", action="store_true", help="use live SIE (costs credits)")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--online", action="store_true", help="use live SIE for every case (costs credits)")
+    modes.add_argument("--online-demos", action="store_true",
+                       help="use live SIE for demo cases only (costs credits)")
     parser.add_argument("--live", action="append", default=[], metavar="CASE_ID",
                         help="skip this case so it can be sent live in the simulator")
     parser.add_argument("--yes", action="store_true", help="skip confirmations")
     args = parser.parse_args(argv)
 
-    settings.offline_mode = "0" if args.online else "1"
     host, database = db_info()
     plan = build_plan(args.live)
     print(f"Database: {database} on {host}")
@@ -315,15 +328,16 @@ def main(argv: list[str] | None = None) -> int:
     if host not in LOCAL_HOSTS and not args.yes:
         print(f"Refusing: database host {host!r} is not local. Pass --yes to proceed.")
         return 2
-    if args.online:
-        print(f"WARNING: --online runs {len(plan)} cases through live SIE and the LLM. This costs credits.")
+    online_count = sum(args.online or (args.online_demos and c in DEMO_CASES) for c, _ in plan)
+    if online_count:
+        print(f"WARNING: {online_count} cases use live SIE and the LLM. This costs credits.")
         if not args.yes and input("Continue? [y/N] ").strip().lower() != "y":
             print("Aborted.")
             return 2
     if not args.live:
         print("Hint: to send one case live during the recording, use --live demo-02-detention-hold")
 
-    loaded, failures = reset(plan, args.online)
+    loaded, failures = reset(plan, args.online, online_demos=args.online_demos)
     print()
     print_table(loaded)
     print(f"\n{len(loaded)} bills loaded, {len(failures)} failed.")

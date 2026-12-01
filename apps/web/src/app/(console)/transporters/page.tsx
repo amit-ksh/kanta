@@ -4,7 +4,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/console/PageHeader";
 import { ReportMoney, ReportUnavailable } from "@/components/console/ReportParts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatINR } from "@/lib/format";
 import { getTransporters, isOffline } from "@/lib/api";
+import type { HeldFields } from "@/lib/report-fields";
 
 export default async function TransportersPage() {
   const [t, format, rows] = await Promise.all([
@@ -60,7 +62,12 @@ export default async function TransportersPage() {
                         <span className="block text-xs text-muted-foreground lg:hidden">{format.number(row.open_issues)}</span>
                       </TableCell>
                       <TableCell className="hidden text-right font-mono lg:table-cell">{format.number(row.open_issues)}</TableCell>
-                      <TableCell className="text-xs whitespace-nowrap sm:text-sm"><ReportMoney amount={row.savings} /></TableCell>
+                      <TableCell className="text-xs whitespace-nowrap sm:text-sm">
+                        <ReportMoney amount={row.savings} />
+                        {(row as HeldFields).held != null && Number((row as HeldFields).held) > 0 && (
+                          <span className="block text-right text-[11px] text-muted-foreground">{t("heldAmount", { amount: formatINR((row as HeldFields).held!, true) })}</span>
+                        )}
+                      </TableCell>
                     </TableRow>
                   );
                 })}</TableBody>

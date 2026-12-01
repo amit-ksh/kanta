@@ -19,6 +19,7 @@ from app.pipeline.steps.act import CHANNELS
 from app.pipeline.steps.reply import neutral_reason
 from app.public_link import parse_token
 from app.routers.bills import load_result
+from app.schemas.audit import AuditLine
 
 router = APIRouter(prefix="/api/public/bills", tags=["public"])
 ACCEPTED_PREFIXES = ("image/", "audio/")
@@ -37,6 +38,8 @@ class PublicLine(BaseModel):
     payable_amount: Decimal | None
     verdict: Verdict
     reason: str
+    reason_en: str
+    reason_hi: str
 
 
 class PublicBill(BaseModel):
@@ -63,6 +66,18 @@ def bill_for(session: Session, token: str) -> Bill:
     return bill
 
 
+def public_line(line: AuditLine, lang: Literal["en", "hi"]) -> PublicLine:
+    reason_en = line.reason_en or (line.transporter_reason if lang == "en" else "")
+    reason_hi = line.reason_hi or (line.transporter_reason if lang == "hi" else "")
+    reason_en = reason_en or neutral_reason(line.verdict, "en")
+    reason_hi = reason_hi or neutral_reason(line.verdict, "hi")
+    return PublicLine(
+        line_no=line.line_no, charge_type=line.charge_type, description=line.description,
+        billed_amount=line.billed_amount, payable_amount=line.payable_amount, verdict=line.verdict,
+        reason=reason_hi if lang == "hi" else reason_en, reason_en=reason_en, reason_hi=reason_hi,
+    )
+
+
 @router.get("/{token}", response_model=PublicBill)
 def get_public_bill(token: str, session: Session = Depends(get_session)):
     bill = bill_for(session, token)
@@ -71,15 +86,7 @@ def get_public_bill(token: str, session: Session = Depends(get_session)):
         bill_no=result.bill_no, transporter_name=result.transporter_name, status=bill.status,
         reply_lang=result.reply_lang, total_billed=result.total_billed,
         total_payable=result.total_payable, open_questions=result.open_questions,
-        lines=[
-            PublicLine(
-                line_no=line.line_no, charge_type=line.charge_type, description=line.description,
-                billed_amount=line.billed_amount, payable_amount=line.payable_amount,
-                verdict=line.verdict,
-                reason=line.transporter_reason or neutral_reason(line.verdict, result.reply_lang),
-            )
-            for line in result.lines
-        ],
+        lines=[public_line(line, result.reply_lang) for line in result.lines],
     )
 
 

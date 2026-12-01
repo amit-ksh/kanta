@@ -14,6 +14,14 @@ import { EvidenceViewer } from "./EvidenceViewer";
 import { LineOverrideForm } from "./LineOverrideForm";
 import { MessagesPanel } from "./MessagesPanel";
 
+/** Amount, LR and numeric description tokens that a voice note would mention for this line. */
+function lineTokens(line?: AuditLine) {
+  if (!line) return undefined;
+  const amount = (value?: string | null) => value != null && Number.isFinite(Number(value)) && Number(value) > 0 ? String(Math.round(Number(value))) : null;
+  const numbers = (line.description ?? "").match(/\d{2,}/g) ?? [];
+  return [amount(line.billed_amount), amount(line.payable_amount), line.lr_no, ...numbers].filter((token): token is string => !!token);
+}
+
 export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -99,7 +107,7 @@ export function AuditView({ bill, sample }: { bill: BillDetail; sample?: Bill })
         <EvidenceViewer documents={documents} transcripts={bill.transcripts ?? undefined} docId={docId}
           onSelect={(id) => { setLocation({ id }); setSeek((n) => n + 1); }}
           refs={location?.ref ? [location.ref, ...refs.filter((ref) => ref !== location.ref)] : refs}
-          selectedRef={selectedRef} runId={bill.run_id} sample={!!sample} seekKey={String(seek)} />
+          selectedRef={selectedRef} runId={bill.run_id} sample={!!sample} seekKey={String(seek)} tokens={lineTokens(line)} />
         {!!bill.extracted_fields?.length && (
           <details className="border-t pt-3">
             <summary className="cursor-pointer text-sm font-medium">{t("audit.extractedFields")}</summary>

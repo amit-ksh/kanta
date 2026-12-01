@@ -104,8 +104,14 @@ function Inner({ token, lang, query, choose }: {
             {line.payable_amount != null && Number(line.payable_amount) !== Number(line.billed_amount) && (
               <p className="font-mono text-[12px] text-muted-foreground">{t("billedAmount", { amount: formatINR(Number(line.billed_amount), true) })}</p>
             )}
-            {/* The reason text is written once, in the bill's reply language. */}
-            {line.reason && <p lang={bill.reply_lang} className={cn("mt-0.5 text-[13px] text-muted-foreground", bill.reply_lang === "hi" && "deva")}>{line.reason}</p>}
+            {/* Reasons come in both languages (template-built); an older API sends only `reason` in the reply language. */}
+            {(() => {
+              const both = line as typeof line & { reason_en?: string | null; reason_hi?: string | null };
+              const localized = lang === "en" ? both.reason_en : both.reason_hi;
+              const text = localized || both.reason;
+              const shown = localized ? lang : bill.reply_lang;
+              return text ? <p lang={shown} className={cn("mt-0.5 text-[13px] text-muted-foreground", shown === "hi" && "deva")}>{text}</p> : null;
+            })()}
           </div>
         ))}
         {bill && (

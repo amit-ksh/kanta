@@ -27,8 +27,10 @@ from app.pipeline.steps.act import dispatch, queue_message
 from app.pipeline.steps.classify import KINDS
 from app.pipeline.steps.reply import approval_message, foreign_identifiers, neutral_reason
 from app.public_link import public_url
+from app.report_amounts import ZERO, totals
 from app.schemas.audit import AuditLine, AuditResult, ClassifiedDoc
 from app.schemas.core import EvidenceRef
+from app.schemas.reporting import Money
 from app.state import IllegalTransitionError, transition
 
 router = APIRouter(prefix="/api/bills", tags=["bills"])
@@ -51,6 +53,8 @@ class BillListItem(BaseModel):
     line_count: int
     total_billed: Decimal
     total_payable: Decimal
+    savings: Money
+    held: Money
     flagged_count: int
     status: BillStatus
     created_at: datetime
@@ -254,13 +258,19 @@ def list_bills(
 ):
     query = select(Bill).order_by(Bill.created_at.desc())
     rows = session.scalars(query.where(Bill.status.in_(status)) if status else query.limit(200)).all()
+    amounts = {row.bill_id: row for row in session.execute(
+        select(BillLine.bill_id, *totals()).where(BillLine.bill_id.in_([bill.id for bill in rows]))
+        .group_by(BillLine.bill_id)
+    )}
     out = []
     for bill in rows:
         result = load_result(session, bill)
+        amount = amounts.get(bill.id)
         out.append(BillListItem(
             id=bill.id, bill_no=bill.bill_no, transporter=result.transporter_name,
             received_via=bill.received_via, line_count=len(result.lines),
             total_billed=result.total_billed, total_payable=result.total_payable,
+            savings=amount.savings if amount else ZERO, held=amount.held if amount else ZERO,
             flagged_count=sum(line.verdict != Verdict.APPROVE for line in result.lines),
             status=bill.status, created_at=bill.created_at, run_id=bill.run_id,
             verdict_counts=VerdictCounts(**{
@@ -358,7 +368,12 @@ def patch_line(bill_id: str, line_no: int, patch: LinePatch, session: Session = 
     line.verdict = row.verdict = patch.verdict
     line.payable_amount = row.payable_amount = patch.payable_amount
     line.explanation = row.explanation = patch.note.strip()
-    line.transporter_reason = neutral_reason(patch.verdict, result.reply_lang)
+    reason_verdict = patch.verdict
+    if patch.verdict == Verdict.APPROVE and patch.payable_amount is not None and patch.payable_amount < line.billed_amount:
+        reason_verdict = Verdict.REDUCE
+    line.reason_en = neutral_reason(reason_verdict, "en")
+    line.reason_hi = neutral_reason(reason_verdict, "hi")
+    line.transporter_reason = line.reason_hi if result.reply_lang == "hi" else line.reason_en
     after = line.model_dump(mode="json", include={"verdict", "payable_amount", "explanation"})
     session.add(LineOverride(bill_line_id=row.id, before=before, after=after,
                              note=line.explanation, by=patch.by.strip()))

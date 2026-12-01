@@ -55,6 +55,8 @@ class AuditLine(BaseModel):
     explanation: str = ""
     # What the transporter is told about this line, in reply_lang. Never internal notes.
     transporter_reason: str = ""
+    reason_en: str = ""
+    reason_hi: str = ""
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 

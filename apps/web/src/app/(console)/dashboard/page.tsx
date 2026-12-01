@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getDashboard, isOffline } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { formatINR } from "@/lib/format";
+import type { HeldFields } from "@/lib/report-fields";
 
 type Dashboard = components["schemas"]["DashboardOut"];
 const periods = [7, 30, 90];
@@ -38,6 +39,9 @@ export default async function DashboardPage({ searchParams }: {
   );
   const maxSavings = Math.max(0, ...(data?.savings_by_rule.map((rule) => Math.abs(Number(rule.amount))) ?? []));
   const attention = data?.attention ?? [];
+  const extra: HeldFields = data ?? {};
+  const noSie = data?.median_audit_seconds == null;
+  const offlineNote = t("offlineData");
   return (
     <>
       <PageHeader title={t("title")} actions={
@@ -50,19 +54,24 @@ export default async function DashboardPage({ searchParams }: {
       } />
       {data && rows ? (
         <div className="grid gap-4 bg-muted p-3 sm:gap-5 sm:p-5">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <KpiTile value={format.number(data.bills_audited)} label={t("billsAudited")} />
             <MoneyTile amount={data.total_billed} label={c("billed")} />
             <MoneyTile amount={data.total_payable} label={c("payable")} />
             <MoneyTile amount={data.savings} label={t("savings")} signal />
+            {extra.held != null && <MoneyTile amount={extra.held} label={t("held")} />}
+            {extra.awaiting_info != null && <MoneyTile amount={extra.awaiting_info} label={t("awaitingInfo")} />}
             <KpiTile value={format.number(data.auto_decided_share, percent)} label={t("autoDecided")} />
-            <KpiTile value={data.median_audit_seconds == null ? "–" : t("seconds", { value: format.number(data.median_audit_seconds, { maximumFractionDigits: 1 }) })} label={t("medianTime")} />
+            <KpiTile value={noSie ? "—" : t("seconds", { value: format.number(data.median_audit_seconds!, { maximumFractionDigits: 1 }) })}
+              label={t("medianTime")} note={noSie ? offlineNote : undefined} />
           </div>
           <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[1.15fr_1fr]">
             <section className={panel}>
               <h2 className={heading}>{t("trend")}</h2>
               <DailyTrend data={data.daily} />
-              <p className="meta-label mt-4">{t("activity", { lines: data.lines_audited, calls: data.sie_calls })}</p>
+              <p className="meta-label mt-4">{!data.sie_calls
+                ? t("activityOffline", { lines: data.lines_audited })
+                : t("activity", { lines: data.lines_audited, calls: data.sie_calls })}</p>
             </section>
             <div className="grid min-w-0 gap-4 sm:gap-5">
               <section className={panel}>
@@ -95,6 +104,31 @@ export default async function DashboardPage({ searchParams }: {
           <section className={panel}>
             <h2 className={heading}>{t("byTransporter")}</h2>
             {rows.length ? (
+              <>
+              <div className="sm:hidden">
+                <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  {(["savings", "dispute_rate"] as const).map((key) => <Link key={key} href={url(days, key, sort === key && order === "desc" ? "asc" : "desc")}
+                    aria-current={sort === key ? "true" : undefined} className="py-2 underline underline-offset-4 aria-[current=true]:font-semibold">
+                    {t(key === "savings" ? "savings" : "disputeRate")}{sort === key ? (order === "asc" ? " ↑" : " ↓") : ""}
+                  </Link>)}
+                </div>
+                <ul className="grid divide-y border-t">
+                  {rows.map((row) => (
+                    <li key={row.transporter_id ?? "unknown"} className="grid gap-1 py-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        {row.transporter_id ? <Link href={`/transporters/${row.transporter_id}`} className="min-w-0 font-semibold underline underline-offset-4 [overflow-wrap:anywhere]">{row.name ?? c("unknown")}</Link> : c("unknown")}
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">{t("billCount", { count: row.bills })}</span>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                        <dt className="meta-label self-center">{t("savings")}</dt><dd><ReportMoney amount={row.savings} /></dd>
+                        {(row as HeldFields).held != null && <><dt className="meta-label self-center">{t("held")}</dt><dd><ReportMoney amount={(row as HeldFields).held!} /></dd></>}
+                        <dt className="meta-label self-center">{t("disputeRate")}</dt><dd className="text-right font-mono">{format.number(row.dispute_rate, percent)}</dd>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="hidden sm:block">
               <Table>
                 <TableHeader><TableRow>
                   <TableHead>{t("transporter")}</TableHead><TableHead className="hidden text-right sm:table-cell">{t("bills")}</TableHead>
@@ -120,6 +154,8 @@ export default async function DashboardPage({ searchParams }: {
                   </TableRow>
                 ))}</TableBody>
               </Table>
+              </div>
+              </>
             ) : <p className="text-muted-foreground">{t("noBills")}</p>}
           </section>
 

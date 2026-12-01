@@ -291,10 +291,11 @@ def neutral_reason(verdict: Verdict, lang: str) -> str:
 
 
 def compose(
-    audit: AuditResult, rows: dict[str, dict], link: str | None = None,
+    audit: AuditResult, rows: dict[str, dict], link: str | None = None, *, lang: str | None = None,
 ) -> tuple[list[tuple[str, str]], dict[int, str]]:
     """Template messages plus the transporter-facing reason for every line."""
-    hindi = audit.reply_lang == "hi"
+    lang = lang or audit.reply_lang
+    hindi = lang == "hi"
     billed, payable = money(audit.total_billed), money(audit.total_payable)
     if hindi:
         bill = f"बिल {audit.bill_no}" if audit.bill_no else "माल ढुलाई बिल"
@@ -361,7 +362,7 @@ def compose(
             f"{number} ({amount}) - {labels[line.verdict]}", *reasons,
         ])))
         line_reasons[line.line_no] = " ".join(filter(None, [*reasons, ask])) or neutral_reason(
-            line.verdict, audit.reply_lang)
+            line.verdict, lang)
     summary.append(closing)
     if link:
         summary.append(f"{link_line} {link}")
@@ -450,8 +451,13 @@ def run(ctx: dict) -> StepResult:
                 line.description = "Return toll"
     link = public_url(ctx["bill_id"]) if ctx.get("bill_id") else None
     drafts, line_reasons = compose(audit, rules, link)
+    other_lang = "en" if reply_lang == "hi" else "hi"
+    _, other_reasons = compose(audit, rules, lang=other_lang)
+    reasons = {reply_lang: line_reasons, other_lang: other_reasons}
     for line in audit.lines:
         line.transporter_reason = line_reasons[line.line_no]
+        line.reason_en = reasons["en"][line.line_no]
+        line.reason_hi = reasons["hi"][line.line_no]
     allow = allowed_identifiers(audit, rules, extra=[
         link or "", make_token(ctx["bill_id"]) if ctx.get("bill_id") else "", ctx.get("bill_id") or "",
         sender, transporter.gstin or "" if own_gstin else "",

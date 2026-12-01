@@ -10,10 +10,15 @@ Money = Annotated[Decimal, WithJsonSchema({"type": "string", "format": "decimal"
 AttentionKind = Literal["ask", "hold", "dispute", "needs_review_messages", "pending_approval"]
 
 
-class Totals(BaseModel):
+class PendingAmounts(BaseModel):
+    savings: Money
+    held: Money
+    awaiting_info: Money
+
+
+class Totals(PendingAmounts):
     billed: Money
     payable: Money
-    savings: Money
 
 
 class AuditReference(BaseModel):

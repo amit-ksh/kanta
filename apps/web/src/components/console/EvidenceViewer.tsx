@@ -64,7 +64,7 @@ function ImageEvidence({ url, label, overlay }: { url: string; label: string; ov
   );
 }
 
-export function EvidenceViewer({ documents, transcripts, docId, onSelect, refs, selectedRef, runId, sample, seekKey }: {
+export function EvidenceViewer({ documents, transcripts, docId, onSelect, refs, selectedRef, runId, sample, seekKey, tokens }: {
   documents: DocumentLink[];
   transcripts?: TranscriptOut[];
   docId: string | undefined;
@@ -74,6 +74,7 @@ export function EvidenceViewer({ documents, transcripts, docId, onSelect, refs, 
   runId?: string | null;
   sample: boolean;
   seekKey: string;
+  tokens?: string[];
 }) {
   const t = useTranslations("audit");
   const document = documents.find((doc) => doc.evidence_id === docId);
@@ -110,7 +111,7 @@ export function EvidenceViewer({ documents, transcripts, docId, onSelect, refs, 
             </div>
           ) : document.mime?.startsWith("audio/") || kind === "voice_note" ? (
             <AudioEvidence url={url} transcript={transcripts?.find((item) => item.evidence_id === document.evidence_id)} runId={runId} docId={document.evidence_id} lang={document.lang}
-              start={selectedRef?.t_start} end={selectedRef?.t_end} seekKey={seekKey} />
+              start={selectedRef?.t_start} end={selectedRef?.t_end} seekKey={seekKey} tokens={tokens} />
           ) : document.mime === "application/pdf" || kind === "bill_pdf" ? (
             <PdfEvidence key={page} url={url} initialPage={page} overlay={(p, size) => overlay(size, p)} />
           ) : document.mime?.startsWith("image/") || kind === "lr_photo" || kind === "pod_photo" ? (

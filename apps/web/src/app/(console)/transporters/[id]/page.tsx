@@ -9,6 +9,7 @@ import { AuditLink, MoneyTile, ReportMoney, ReportUnavailable, VerdictMix } from
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, getTransporter, isOffline } from "@/lib/api";
+import type { HeldFields } from "@/lib/report-fields";
 
 export default async function TransporterDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,6 +22,7 @@ export default async function TransporterDetailPage({ params }: { params: Promis
     }),
   ]);
   if (!row) return <><PageHeader title={t("title")} /><ReportUnavailable /></>;
+  const extra: HeldFields = row;
   const displayDate = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "Asia/Kolkata" });
   return (
     <>
@@ -42,7 +44,9 @@ export default async function TransporterDetailPage({ params }: { params: Promis
           <KpiTile value={format.number(row.open_issues)} label={t("openIssues")} />
           <MoneyTile amount={row.billed} label={c("billed")} />
           <MoneyTile amount={row.payable} label={c("payable")} />
-          <MoneyTile amount={row.savings} label={t("savings")} signal className={row.avg_reply_hours == null ? "col-span-2 sm:col-span-1" : undefined} />
+          <MoneyTile amount={row.savings} label={t("savings")} signal />
+          {extra.held != null && <MoneyTile amount={extra.held} label={t("held")} />}
+          {extra.awaiting_info != null && <MoneyTile amount={extra.awaiting_info} label={t("awaitingInfo")} />}
           {row.avg_reply_hours != null && <KpiTile value={format.number(row.avg_reply_hours, { maximumFractionDigits: 1 })} label={t("replyHours")} />}
         </div>
         <section className="min-w-0 border bg-background p-4">
@@ -52,7 +56,25 @@ export default async function TransporterDetailPage({ params }: { params: Promis
         <section className="min-w-0 border bg-background">
           <h2 className="font-display border-b px-4 py-3 text-[length:var(--text-d3)]">{t("recentBills")}</h2>
           {row.recent_bills.length ? (
-            <Table className="min-w-[650px]">
+            <>
+            <ul className="grid divide-y sm:hidden">
+              {row.recent_bills.map((bill) => (
+                <li key={bill.id} className="grid gap-1 px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <AuditLink id={bill.id} billNo={bill.bill_no} />
+                    <span className="shrink-0 text-xs text-muted-foreground">{statuses(bill.status)}</span>
+                  </div>
+                  <p className="font-mono text-xs text-muted-foreground">{displayDate(bill.created_at)}</p>
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                    <dt className="meta-label self-center">{c("billed")}</dt><dd><ReportMoney amount={bill.billed} /></dd>
+                    <dt className="meta-label self-center">{c("payable")}</dt><dd><ReportMoney amount={bill.payable} /></dd>
+                    <dt className="meta-label self-center">{t("savings")}</dt><dd><ReportMoney amount={bill.savings} /></dd>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden sm:block">
+            <Table className="min-w-[560px]">
               <TableHeader><TableRow>
                 <TableHead>{c("bill")}</TableHead><TableHead>{t("received")}</TableHead><TableHead>{c("status")}</TableHead>
                 <TableHead className="text-right">{c("billed")}</TableHead><TableHead className="text-right">{c("payable")}</TableHead>
@@ -69,6 +91,8 @@ export default async function TransporterDetailPage({ params }: { params: Promis
                 </TableRow>
               ))}</TableBody>
             </Table>
+            </div>
+            </>
           ) : <p className="p-4 text-muted-foreground">{t("noBills")}</p>}
         </section>
         <section className="min-w-0 border bg-background">

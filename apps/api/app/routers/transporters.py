@@ -1,23 +1,23 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.db import get_session
 from app.enums import BillStatus, Direction
 from app.models import Bill, BillLine, Message, Transporter
+from app.report_amounts import totals
 from app.routers.bills import VerdictCounts
 from app.routers.contracts import contract_rows
-from app.routers.reporting import CLOSED, ISSUES, needs_review, totals, utc
+from app.routers.reporting import CLOSED, ISSUES, needs_review, utc
 from app.routers.reporting import router as reporting_router
-from app.schemas.reporting import Money, RateLineOut, RecentBill
+from app.schemas.reporting import Money, PendingAmounts, RateLineOut, RecentBill
 
 router = APIRouter()
 router.include_router(reporting_router)
 transporters = APIRouter(prefix="/api/transporters", tags=["transporters"])
 
 
-class TransporterOut(BaseModel):
+class TransporterOut(PendingAmounts):
     id: str
     code: str | None
     name: str
@@ -25,7 +25,6 @@ class TransporterOut(BaseModel):
     preferred_lang: str
     bills: int
     open_issues: int
-    savings: Money
 
 
 class TransporterDetail(TransporterOut):
@@ -52,7 +51,7 @@ def summaries(session: Session, transporter_id: str | None = None):
     subgroup = bill_totals.subquery()
     query = (select(Transporter, func.count(subgroup.c.id).label("bills"),
                     *(func.coalesce(func.sum(subgroup.c[key]), 0).label(key)
-                      for key in ("open_issues", "billed", "payable", "savings")))
+                      for key in ("open_issues", "billed", "payable", "savings", "held", "awaiting_info")))
              .outerjoin(subgroup, Transporter.id == subgroup.c.transporter_id)
              .group_by(Transporter.id, Transporter.code, Transporter.name, Transporter.phone,
                        Transporter.preferred_lang, Transporter.gstin)
@@ -65,7 +64,8 @@ def summaries(session: Session, transporter_id: str | None = None):
 def transporter_out(row) -> TransporterOut:
     t = row[0]
     return TransporterOut(id=t.id, code=t.code, name=t.name, phone=t.phone, preferred_lang=t.preferred_lang,
-                          bills=row.bills, open_issues=row.open_issues, savings=row.savings)
+                          bills=row.bills, open_issues=row.open_issues, savings=row.savings,
+                          held=row.held, awaiting_info=row.awaiting_info)
 
 
 @transporters.get("", response_model=list[TransporterOut])
@@ -107,7 +107,8 @@ def get_transporter(transporter_id: str, session: Session = Depends(get_session)
         **transporter_out(row).model_dump(), gstin=row[0].gstin, billed=row.billed, payable=row.payable,
         verdict_counts=VerdictCounts(**counts), avg_reply_hours=sum(delays) / len(delays) if delays else None,
         recent_bills=[RecentBill(id=b.id, bill_no=b.bill_no, created_at=utc(b.created_at), status=b.status,
-                                 billed=b.billed, payable=b.payable, savings=b.savings) for b in recent],
+                                 billed=b.billed, payable=b.payable, savings=b.savings,
+                                 held=b.held, awaiting_info=b.awaiting_info) for b in recent],
         rate_lines=[rate for contract in contracts for rate in contract.rate_lines],
     )
 

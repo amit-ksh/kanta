@@ -12,7 +12,7 @@ from app.main import app
 from app.models import Bill
 from app.pipeline.steps.reply import approval_message
 from app.schemas.audit import AuditLine, AuditResult
-from tests.test_a4_backend import PHONE, post_burst, wait_idle
+from tests.test_a4_backend import PHONE, wait_idle
 from tests.test_audit_pipeline import audit_db, make_excel  # noqa: F401  (fixture)
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -95,7 +95,7 @@ def test_message_to_audited_bill_starts_a_new_bill(audit_db, tmp_path, monkeypat
 def test_answer_to_ask_joins_the_waiting_bill_and_resolves_it(audit_db, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(settings, "inbound_quiet_seconds", 0.05)
     with TestClient(app) as client:
-        first, _ = post_burst(client, tmp_path)
+        first = send(client, "Bhai toll lagao", file=bill_file(tmp_path))
         wait_idle()
         assert client.get(f"/api/bills/{first['bill_id']}").json()["status"] == BillStatus.WAITING_ON_TRANSPORTER
         with SessionLocal() as session:

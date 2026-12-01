@@ -36,8 +36,9 @@ export default function ApprovalsPage() {
       {query.isError && <DataProblem sample={sample} retry={() => void query.refetch()} />}
       {query.isPending ? <DataSkeleton /> : (query.data || sample) && (
         <>
-          <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
             <KpiTile value={<Money value={metrics.saved} decimals className="text-center text-[length:var(--text-d3)]" />} label={t("kpiSavedTotal")} />
+            {metrics.held != null && <KpiTile value={<Money value={metrics.held} decimals className="text-center text-[length:var(--text-d3)]" />} label={t("kpiHeld")} />}
             <KpiTile value={format.number(metrics.audited)} label={t("kpiAudited")} />
             <KpiTile value={format.number(metrics.auto, { style: "percent", maximumFractionDigits: 1 })} label={t("kpiAuto")} />
             <KpiTile value={format.number(sample ? sampleQuestions : metrics.questions)} label={t("openQuestions")} />

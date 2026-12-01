@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { setLocale } from "@/app/actions";
 import proof from "@/lib/eval-proof.json";
+import { getModels } from "@/lib/models";
 
 const market = [
   { value: 0.0797, key: "logistics", source: "DPIIT / PIB", href: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2168995" },
@@ -9,26 +10,9 @@ const market = [
   { value: "2–4%", key: "rateLeakage", source: "Fretron", href: "https://www.fretron.com/initiatives/reduce-freight-costs/" },
 ] as const;
 const steps = ["ingest", "classify", "extract", "match", "rules", "decide", "reply", "approve"] as const;
-const chat = "Qwen/Qwen3.8-27B-FP8";
-const models = [
-  ["classify", "knowledgator/gliclass-instruct-large-v1.0"],
-  ["documents", "docling"],
-  ["ocr", "zai-org/GLM-OCR"],
-  ["speech", "openai/whisper-large-v3-turbo"],
-  ["extract", "fastino/gliner2-large-v1"],
-  ["extractFallback", chat],
-  ["embed", "BAAI/bge-m3"],
-  ["rerank", "Qwen/Qwen3-Reranker-0.6B"],
-  ["decide", chat],
-  ["draft", chat],
-  ["translate", chat],
-  ["guard", "Qwen/Qwen3Guard-Gen-4B"],
-  ["pii", "superlinked/pii-redact"],
-] as const;
-
 export default async function Landing() {
-  const [t, brand, nav, locale] = await Promise.all([
-    getTranslations("landing"), getTranslations("brand"), getTranslations("nav"), getLocale(),
+  const [t, brand, nav, locale, { models }] = await Promise.all([
+    getTranslations("landing"), getTranslations("brand"), getTranslations("nav"), getLocale(), getModels(),
   ]);
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const evaluation = [
@@ -110,9 +94,10 @@ export default async function Landing() {
         <section className="landing-wrap landing-section landing-models">
           <h2 className="font-display">{t("modelsTitle")}</h2>
           <dl>
-            {models.map(([capability, model]) => (
-              <div key={capability}>
-                <dt>{t(`models.${capability}`)}</dt>
+            {models.map(({ capability, model, role }) => (
+              <div key={`${capability}:${model}`}>
+                <dt>{t.has(`models.${capability}`) ? t(`models.${capability}`) : capability}
+                  {role === "fallback" && capability !== "extractFallback" && <> · {t("roleFallback")}</>}</dt>
                 <dd lang="en">{model}</dd>
               </div>
             ))}

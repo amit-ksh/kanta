@@ -32,6 +32,8 @@ export function sampleAudit(bill: Bill): BillDetail {
       verdict: line.verdict.toUpperCase() as AuditLine["verdict"],
       explanation: line.reason,
       transporter_reason: line.reason,
+      reason_en: line.reason,
+      reason_hi: line.reason,
       rule_ids: line.ruleId ? [line.ruleId] : [],
       match_score: line.confidence,
       evidence: [{ evidence_id: line.source }],

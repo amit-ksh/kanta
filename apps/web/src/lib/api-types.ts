@@ -345,6 +345,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meta/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Models
+         * @description Inventory of the configured live audit path, independent of the current dataset.
+         */
+        get: operations["list_models_api_meta_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -438,6 +458,16 @@ export interface components {
              * @default
              */
             transporter_reason: string;
+            /**
+             * Reason En
+             * @default
+             */
+            reason_en: string;
+            /**
+             * Reason Hi
+             * @default
+             */
+            reason_hi: string;
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
         };
@@ -523,6 +553,16 @@ export interface components {
             total_billed: string;
             /** Total Payable */
             total_payable: string;
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /**
+             * Held
+             * Format: decimal
+             */
+            held: string;
             /** Flagged Count */
             flagged_count: number;
             status: components["schemas"]["BillStatus"];
@@ -677,6 +717,16 @@ export interface components {
              * Format: decimal
              */
             savings: string;
+            /**
+             * Held
+             * Format: decimal
+             */
+            held: string;
+            /**
+             * Awaiting Info
+             * Format: decimal
+             */
+            awaiting_info: string;
             /** Savings By Rule */
             savings_by_rule: components["schemas"]["SavingsRule"][];
             verdict_counts: components["schemas"]["VerdictCounts"];
@@ -686,7 +736,9 @@ export interface components {
             /** Median Audit Seconds */
             median_audit_seconds: number | null;
             /** Sie Calls */
-            sie_calls: number;
+            sie_calls: number | null;
+            /** Online Runs */
+            online_runs: number;
             /** Auto Decided Share */
             auto_decided_share: number;
             /** Daily */
@@ -789,6 +841,24 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** ModelOut */
+        ModelOut: {
+            /** Capability */
+            capability: string;
+            /** Model */
+            model: string;
+            /**
+             * Role
+             * @default primary
+             * @enum {string}
+             */
+            role: "primary" | "fallback";
+            /**
+             * Used
+             * @default true
+             */
+            used: boolean;
+        };
         /** OpenCounts */
         OpenCounts: {
             /**
@@ -870,6 +940,10 @@ export interface components {
             verdict: components["schemas"]["Verdict"];
             /** Reason */
             reason: string;
+            /** Reason En */
+            reason_en: string;
+            /** Reason Hi */
+            reason_hi: string;
         };
         /** PublicUploadResult */
         PublicUploadResult: {
@@ -948,6 +1022,21 @@ export interface components {
         /** RecentBill */
         RecentBill: {
             /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /**
+             * Held
+             * Format: decimal
+             */
+            held: string;
+            /**
+             * Awaiting Info
+             * Format: decimal
+             */
+            awaiting_info: string;
+            /**
              * Billed
              * Format: decimal
              */
@@ -957,11 +1046,6 @@ export interface components {
              * Format: decimal
              */
             payable: string;
-            /**
-             * Savings
-             * Format: decimal
-             */
-            savings: string;
             /** Id */
             id: string;
             /** Bill No */
@@ -1016,6 +1100,21 @@ export interface components {
         };
         /** TransporterDetail */
         TransporterDetail: {
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /**
+             * Held
+             * Format: decimal
+             */
+            held: string;
+            /**
+             * Awaiting Info
+             * Format: decimal
+             */
+            awaiting_info: string;
             /** Id */
             id: string;
             /** Code */
@@ -1030,11 +1129,6 @@ export interface components {
             bills: number;
             /** Open Issues */
             open_issues: number;
-            /**
-             * Savings
-             * Format: decimal
-             */
-            savings: string;
             /** Gstin */
             gstin: string | null;
             /**
@@ -1057,6 +1151,21 @@ export interface components {
         };
         /** TransporterOut */
         TransporterOut: {
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /**
+             * Held
+             * Format: decimal
+             */
+            held: string;
+            /**
+             * Awaiting Info
+             * Format: decimal
+             */
+            awaiting_info: string;
             /** Id */
             id: string;
             /** Code */
@@ -1071,14 +1180,24 @@ export interface components {
             bills: number;
             /** Open Issues */
             open_issues: number;
+        };
+        /** TransporterStats */
+        TransporterStats: {
             /**
              * Savings
              * Format: decimal
              */
             savings: string;
-        };
-        /** TransporterStats */
-        TransporterStats: {
+            /**
+             * Held
+             * Format: decimal
+             */
+            held: string;
+            /**
+             * Awaiting Info
+             * Format: decimal
+             */
+            awaiting_info: string;
             /**
              * Billed
              * Format: decimal
@@ -1089,11 +1208,6 @@ export interface components {
              * Format: decimal
              */
             payable: string;
-            /**
-             * Savings
-             * Format: decimal
-             */
-            savings: string;
             /** Transporter Id */
             transporter_id: string | null;
             /** Name */
@@ -1782,6 +1896,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_models_api_meta_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOut"][];
                 };
             };
         };

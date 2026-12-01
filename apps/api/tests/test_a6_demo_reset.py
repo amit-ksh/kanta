@@ -89,6 +89,37 @@ def test_live_cases_are_skipped_and_unknown_ones_rejected():
         raise AssertionError("unknown --live case accepted")
 
 
+def test_online_demos_only_enables_live_calls_for_demo_cases(monkeypatch, capsys):
+    module = load_script()
+    seen = []
+    monkeypatch.setattr(settings, "offline_mode", "auto")
+    monkeypatch.setattr(module, "db_info", lambda: ("localhost", "test"))
+    monkeypatch.setattr(module, "wipe", lambda: [])
+    monkeypatch.setattr(module, "clear_uploads", lambda: 0)
+    monkeypatch.setattr(module, "run_seed", lambda: seen.append(("seed", not settings.offline)))
+    monkeypatch.setattr(module, "move_status", lambda *_: None)
+    monkeypatch.setattr(module, "shift_history", lambda *_: None)
+    monkeypatch.setattr(module, "print_table", lambda *_: None)
+
+    def load_case(case_id, online):
+        assert online == (not settings.offline)
+        seen.append((case_id, online))
+        return case_id
+
+    monkeypatch.setattr(module, "load_case", load_case)
+    monkeypatch.setattr("builtins.input", lambda *_: "n")
+    assert module.main(["--online-demos"]) == 2
+    assert seen == []
+
+    assert module.main(["--online-demos", "--yes"]) == 0
+    assert seen == [
+        ("seed", True), *((case, False) for case in module.BACKGROUND),
+        *((case, True) for case in module.DEMO_CASES),
+    ]
+    assert "5 cases use live SIE" in capsys.readouterr().out
+    assert settings.offline_mode == "auto"
+
+
 def test_recover_audits_a_stored_message_that_never_ran(audit_db, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(settings, "inbound_quiet_seconds", 0.05)
     workbook = tmp_path / "bill.xlsx"

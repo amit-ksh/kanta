@@ -233,7 +233,8 @@
     "review": "Review",
     "empty": "Nothing waiting.",
     "approveTitle": "Approve payment",
-    "approveBody": "Approve {amount} for {bill}?"
+    "approveBody": "Approve {amount} for {bill}?",
+    "kpiHeld": "Held (pending)"
   },
   "trace": {
     "interrupted": "The trace connection was interrupted.",
@@ -302,7 +303,10 @@
     "rates": "Rate lines",
     "noBills": "This transporter has no bills.",
     "noRates": "This transporter has no rate lines.",
-    "openIssuesShort": "Open issues"
+    "openIssuesShort": "Open issues",
+    "held": "Held (pending)",
+    "awaitingInfo": "Awaiting info",
+    "heldAmount": "{amount} held"
   },
   "contracts": {
     "eyebrow": "Rate contracts",
@@ -405,8 +409,8 @@
     "proofTitle": "Online evaluation",
     "proofDescription": "Results from labelled freight cases audited with live SIE models.",
     "baseline": "Baseline cases passed",
-    "subset": "A7 subset cases passed",
-    "payable": "Exact bill totals across {cases, number} A7 cases",
+    "subset": "After quality fixes (20-case set)",
+    "payable": "Exact bill totals across {cases, number} cases after quality fixes",
     "ratio": "{correct, number}/{total, number}",
     "problemTitle": "Where freight bills leak money",
     "problemDescription": "Accounts teams check detention, extra drops, wrong vehicle rates and duplicate LRs by piecing together bills, contracts and WhatsApp evidence.",
@@ -454,7 +458,7 @@
       "documents": "PDF to Markdown",
       "ocr": "Image OCR",
       "speech": "Hindi and English transcription",
-      "extract": "Structured extraction",
+      "extract": "Table extraction",
       "extractFallback": "Extraction fallback",
       "embed": "Semantic embeddings",
       "rerank": "Rate match reranking",
@@ -464,7 +468,9 @@
       "draft": "Reply drafting",
       "pii": "Personal data detection"
     },
-    "event": "Infer-a-Thon · Track 1"
+    "event": "Infer-a-Thon · Track 1",
+    "rolePrimary": "primary",
+    "roleFallback": "fallback"
   },
   "dashboard": {
     "title": "Audit dashboard",
@@ -483,7 +489,7 @@
     "verdictMix": "Verdict mix",
     "ruleSavings": "Savings by rule",
     "noSavings": "No savings recorded in this period.",
-    "savingsFormula": "Computed as billed minus payable on decided lines. Rule adjustments use the first recorded rule.",
+    "savingsFormula": "Savings = billed minus payable on reduced and disputed lines (and reducing overrides). Held and awaiting-info amounts are pending, not saved, and are shown separately.",
     "lineCount": "{count, plural, one {# line} other {# lines}}",
     "byTransporter": "By transporter",
     "transporter": "Transporter",
@@ -507,6 +513,11 @@
       "R-VEH-01": "Vehicle mismatch",
       "UNATTRIBUTED": "No recorded rule",
       "MANUAL_OVERRIDE": "Manual override"
-    }
+    },
+    "held": "Held (pending)",
+    "awaitingInfo": "Awaiting info",
+    "offlineData": "offline data",
+    "activityOffline": "{lines, plural, one {# line} other {# lines}} audited · offline data",
+    "billCount": "{count, plural, one {# bill} other {# bills}}"
   }
 }

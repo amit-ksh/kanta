@@ -5,7 +5,17 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import ingest
 from app.config import settings
-from app.routers import bills, exports, messages, public, runs, simulator, transporters, whatsapp
+from app.routers import (
+    bills,
+    exports,
+    messages,
+    meta,
+    public,
+    runs,
+    simulator,
+    transporters,
+    whatsapp,
+)
 
 
 @asynccontextmanager
@@ -33,7 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(transporters.router)
     app.include_router(messages.router)
     app.include_router(public.router)
-
+    app.include_router(meta.router)
 
     @app.get("/health")
     def health():

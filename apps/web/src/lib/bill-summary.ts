@@ -1,4 +1,5 @@
 import type { BillListItem } from "@/lib/api";
+import type { BillMoney } from "@/lib/report-fields";
 import { billTotals, bills } from "@/lib/mock";
 
 /** ASK / HOLD / DISPUTE lines need a person. Older APIs send no verdict_counts, so fall back to flagged_count. */
@@ -26,6 +27,13 @@ export const sampleBills: BillListItem[] = bills.map((bill) => {
     total_billed: String(totals.billed),
     total_payable: String(totals.payable),
     flagged_count: totals.flagged,
+    // Same definitions as the API: savings = REDUCE + DISPUTE lines, held = HOLD lines.
+    savings: String(bill.lines
+      .filter((line) => ["reduce", "dispute"].includes(line.verdict.toLowerCase()))
+      .reduce((sum, line) => sum + line.billed - (line.payable ?? 0), 0)),
+    held: String(bill.lines
+      .filter((line) => line.verdict.toLowerCase() === "hold")
+      .reduce((sum, line) => sum + line.billed - (line.payable ?? 0), 0)),
     status: sampleStatus[bill.status],
     created_at: bill.receivedAt,
     run_id: null,
@@ -37,13 +45,21 @@ export const sampleBills: BillListItem[] = bills.map((bill) => {
   };
 });
 
+const paise = (value: string | number) => Math.round(Number(value) * 100);
+
 export function approvalMetrics(rows: BillListItem[]) {
   const audited = rows.filter(isAudited);
+  // Savings = billed - payable on REDUCE/DISPUTE lines only, as sent by the API. An API without the field
+  // falls back to billed - payable, which also counts held lines, so `held` stays unknown (null) then.
+  const hasSavings = audited.every((row) => (row as BillMoney).savings != null);
   const savedPaise = audited.reduce((sum, row) =>
-    sum + Math.round(Number(row.total_billed) * 100) - Math.round(Number(row.total_payable) * 100), 0);
+    sum + (hasSavings ? paise((row as BillMoney).savings!) : paise(row.total_billed) - paise(row.total_payable)), 0);
+  const hasHeld = audited.every((row) => (row as BillMoney).held != null);
+  const heldPaise = audited.reduce((sum, row) => sum + paise((row as BillMoney).held ?? 0), 0);
   const clean = audited.filter((row) => row.flagged_count === 0).length;
   return {
     saved: savedPaise / 100,
+    held: hasHeld ? heldPaise / 100 : null,
     audited: audited.length,
     auto: audited.length ? clean / audited.length : 0,
     questions: audited.reduce((total, row) => total + (row.open_questions ?? row.verdict_counts?.ASK ?? 0), 0),

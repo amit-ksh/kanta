@@ -155,7 +155,7 @@ workbooks, {formats['lr_photo']} LR photos, {formats['pod_photo']} POD photos,
 From the repository root, run:
 
 ```powershell
-uv run --no-project --with pillow --with reportlab --with openpyxl --with "pydantic>=2" --with gtts python apps/api/scripts/gen_synthetic.py --seed {seed} --cases {count} --out data/synthetic
+uv run --project apps/api python apps/api/scripts/gen_synthetic.py --seed {seed} --cases {count} --out data/synthetic
 ```
 
 The case count includes the five required demos. Use an empty output

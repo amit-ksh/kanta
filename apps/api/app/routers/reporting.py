@@ -1,6 +1,5 @@
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, time, timedelta
-from decimal import Decimal
 from statistics import median
 from typing import Annotated
 from zoneinfo import ZoneInfo
@@ -13,7 +12,8 @@ from sqlalchemy.sql import ColumnElement
 
 from app.db import get_session
 from app.enums import BillStatus, Direction, Verdict
-from app.models import Bill, BillLine, LineOverride, Message, RunStep, Transporter
+from app.models import Bill, BillLine, Message, RunStep, Transporter
+from app.report_amounts import OVERRIDDEN, SAVINGS, ZERO, totals
 from app.routers.bills import VerdictCounts
 from app.schemas.reporting import (
     Attention,
@@ -27,10 +27,8 @@ from app.schemas.reporting import (
 
 router = APIRouter(prefix="/api", tags=["reporting"])
 INDIA = ZoneInfo("Asia/Kolkata")
-ZERO = Decimal("0.00")
 CLOSED = (BillStatus.APPROVED, BillStatus.PAID_EXPORTED)
 ISSUES = (Verdict.ASK, Verdict.HOLD, Verdict.DISPUTE)
-DECIDED_DELTA = BillLine.billed_amount - BillLine.payable_amount
 RULE_LABELS = {
     "R-RATE-01": "Contract rate",
     "R-DET-01": "Detention",
@@ -46,14 +44,6 @@ def utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-def totals():
-    return (
-        func.coalesce(func.sum(BillLine.billed_amount), ZERO).label("billed"),
-        func.coalesce(func.sum(BillLine.payable_amount), ZERO).label("payable"),
-        func.coalesce(func.sum(DECIDED_DELTA), ZERO).label("savings"),
-    )
-
-
 def needs_review():
     return select(Message).where(
         Message.bill_id == Bill.id, Message.direction == Direction.OUT, Message.status == "needs_review",
@@ -67,12 +57,15 @@ class DashboardOut(BaseModel):
     total_billed: Money
     total_payable: Money
     savings: Money
+    held: Money
+    awaiting_info: Money
     savings_by_rule: list[SavingsRule]
     verdict_counts: VerdictCounts
     by_transporter: list[TransporterStats]
     open: OpenCounts
     median_audit_seconds: float | None
-    sie_calls: int
+    sie_calls: int | None
+    online_runs: int
     auto_decided_share: float
     daily: list[DailyAudit]
     attention: list[Attention]
@@ -119,14 +112,12 @@ def dashboard(days: Annotated[int, Query(ge=1, le=90)] = 30, session: Session = 
     daily = {first + timedelta(days=i): DailyAudit(date=first + timedelta(days=i)) for i in range(days)}
     audited = Bill.created_at >= start, Bill.created_at < end, BillLine.verdict.is_not(None)
 
-    overridden = select(LineOverride.id).where(LineOverride.bill_line_id == BillLine.id).exists()
-
     # Aggregate at bill level first so multi-line bills count once in the daily and carrier totals.
     rows = session.execute(
         select(Bill.id, Bill.created_at, Bill.run_id, Bill.transporter_id, Transporter.name,
                func.count(BillLine.id).label("lines"), *totals(),
                func.count(case((BillLine.verdict == Verdict.DISPUTE, 1))).label("disputes"),
-               func.count(case((and_(BillLine.payable_amount.is_not(None), ~overridden), 1))).label("automatic"))
+               func.count(case((and_(BillLine.payable_amount.is_not(None), ~OVERRIDDEN), 1))).label("automatic"))
         .join(BillLine).outerjoin(Transporter).where(*audited)
         .group_by(Bill.id, Bill.created_at, Bill.run_id, Bill.transporter_id, Transporter.name)
     ).all()
@@ -134,7 +125,7 @@ def dashboard(days: Annotated[int, Query(ge=1, le=90)] = 30, session: Session = 
         select(BillLine.verdict, func.count()).join(Bill).where(*audited).group_by(BillLine.verdict)
     ).all())
     adjusted = session.execute(
-        select(BillLine.rule_ids, DECIDED_DELTA, overridden).join(Bill).where(*audited, DECIDED_DELTA != 0)
+        select(BillLine.rule_ids, SAVINGS, OVERRIDDEN).join(Bill).where(*audited, SAVINGS != ZERO)
     )
     adjustments = defaultdict(list)
     for rule_ids, delta, manual in adjusted:
@@ -154,35 +145,43 @@ def dashboard(days: Annotated[int, Query(ge=1, le=90)] = 30, session: Session = 
                          billed=sum((b.billed for b in bills), ZERO),
                          payable=sum((b.payable for b in bills), ZERO),
                          savings=sum((b.savings for b in bills), ZERO),
+                         held=sum((b.held for b in bills), ZERO),
+                         awaiting_info=sum((b.awaiting_info for b in bills), ZERO),
                          dispute_rate=sum(b.disputes for b in bills) / sum(b.lines for b in bills))
         for (key, name), bills in groups.items()
     ]
 
     durations: Counter[str] = Counter()
-    sie_calls = 0
+    sie_calls: Counter[str] = Counter()
     runs = (select(Bill.run_id).distinct().join(BillLine).where(*audited))
     for run_id, status, latency, output in session.execute(
         select(RunStep.run_id, RunStep.status, RunStep.latency_ms, RunStep.output)
         .where(RunStep.run_id.in_(runs))
     ):
         output = output or {}
-        calls = output.get("calls", output.get("model_calls", []))
-        sie_calls += sum(call.get("engine", "").startswith(("sie:", "llm:sie:")) for call in calls)
+        calls = output.get("calls") or output.get("model_calls") or []
+        count = sum((call.get("engine") or "").startswith(("sie:", "llm:sie:")) for call in calls)
+        if count:
+            sie_calls[run_id] += count
         if status == "ok" and latency is not None:
             durations[run_id] += latency
+    live_durations = [ms for run_id, ms in durations.items() if run_id in sie_calls]
     counts, attention = attention_for(session, start, end)
     lines = sum(b.lines for b in rows)
     return DashboardOut(
         period_days=days, bills_audited=len(rows), lines_audited=lines,
         total_billed=sum((b.billed for b in rows), ZERO), total_payable=sum((b.payable for b in rows), ZERO),
         savings=sum((b.savings for b in rows), ZERO),
+        held=sum((b.held for b in rows), ZERO),
+        awaiting_info=sum((b.awaiting_info for b in rows), ZERO),
         savings_by_rule=sorted(
             (SavingsRule(rule_id=key, label=RULE_LABELS.get(key, key), amount=sum(values, ZERO), lines=len(values))
              for key, values in adjustments.items()), key=lambda rule: (-rule.amount, rule.rule_id),
         ),
         verdict_counts=VerdictCounts(**verdict_counts),
         by_transporter=sorted(by_transporter, key=lambda row: (-row.savings, row.name or "")),
-        open=counts, median_audit_seconds=median(durations.values()) / 1000 if durations else None,
-        sie_calls=sie_calls, auto_decided_share=sum(b.automatic for b in rows) / lines if lines else 0,
+        open=counts, median_audit_seconds=median(live_durations) / 1000 if live_durations else None,
+        sie_calls=sie_calls.total() if sie_calls else None, online_runs=len(sie_calls),
+        auto_decided_share=sum(b.automatic for b in rows) / lines if lines else 0,
         daily=list(daily.values()), attention=attention,
     )

@@ -258,6 +258,7 @@ def test_bill_views_expose_counts_overrides_transcripts_and_public_page(audit_db
         item, = client.get("/api/bills").json()
         assert item["verdict_counts"] == {"APPROVE": 0, "REDUCE": 0, "DISPUTE": 0, "HOLD": 0, "ASK": 1}
         assert (item["open_questions"], item["reply_lang"]) == (1, "hi")
+        assert (item["savings"], item["held"]) == ("0.00", "0.00")
         detail = client.get(f"/api/bills/{bill_id}").json()
         assert detail["overrides"] == [] and detail["transcripts"] == []
         summary, question = detail["messages"]
@@ -272,25 +273,43 @@ def test_bill_views_expose_counts_overrides_transcripts_and_public_page(audit_db
         assert set(page) == {"bill_no", "transporter_name", "status", "reply_lang", "total_billed",
                              "total_payable", "open_questions", "lines"}
         assert set(page["lines"][0]) == {"line_no", "charge_type", "description", "billed_amount",
-                                         "payable_amount", "verdict", "reason"}
+                                         "payable_amount", "verdict", "reason", "reason_en", "reason_hi"}
+        line = page["lines"][0]
+        assert line["reason"] == line["reason_hi"] and "सही" in line["reason_hi"]
+        assert "correct LR" in line["reason_en"]
+        assert all("458821" in line[field] for field in ("reason_en", "reason_hi"))
         assert page["lines"][0]["verdict"] == "ASK" and page["lines"][0]["payable_amount"] is None
         # Override: the internal note never reaches the transporter.
         url = f"/api/bills/{bill_id}"
         client.patch(f"{url}/lines/1", json={
-            "verdict": "REDUCE", "payable_amount": "900.00", "note": "Internal: toll slip looked altered",
+            "verdict": "APPROVE", "payable_amount": "900.00", "note": "Internal: toll slip looked altered",
             "by": "Asha"})
         override, = client.get(url).json()["overrides"]
         assert (override["line_no"], override["verdict"], override["payable_amount"], override["by"]) == (
-            1, "REDUCE", "900.00", "Asha")
+            1, "APPROVE", "900.00", "Asha")
         assert override["at"]
-        public_text = client.get(f"/api/public/bills/{token}").text
-        assert "altered" not in public_text and "Internal" not in public_text
+        public = client.get(f"/api/public/bills/{token}")
+        line = public.json()["lines"][0]
+        assert line["reason"] == line["reason_hi"] == "समीक्षा के बाद राशि कम की गई है।"
+        assert line["reason_en"] == "The amount was reduced after review."
+        assert "altered" not in public.text and "Internal" not in public.text
+        item, = client.get("/api/bills").json()
+        reduced = Decimal(item["total_billed"]) - Decimal("900.00")
+        assert reduced > 0
+        assert (item["savings"], item["held"]) == (str(reduced), "0.00")
+
+        assert client.patch(f"{url}/lines/1", json={
+            "verdict": "HOLD", "payable_amount": "900.00", "note": "Waiting for receipt",
+        }).status_code == 200
+        item, = client.get("/api/bills").json()
+        assert (item["savings"], item["held"]) == ("0.00", str(reduced))
         assert client.get(f"/api/public/bills/{token}x").status_code == 404
         assert client.post(f"/api/public/bills/{token}x/files",
                            files={"file": ("a.txt", b"x", "text/plain")}).status_code == 404
         transporters = client.get("/api/transporters").json()
         assert transporters[0].keys() == {
             "id", "code", "name", "phone", "preferred_lang", "bills", "open_issues", "savings",
+            "held", "awaiting_info",
         }
 
 

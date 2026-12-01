@@ -27,7 +27,34 @@ type Span = { text: string; start: number | null; end: number | null };
 const spans = (items?: TranscriptSpan[]): Span[] =>
   (items ?? []).filter((item) => item.text).map((item) => ({ text: item.text, start: item.t_start, end: item.t_end }));
 
-export default function AudioEvidence({ url, transcript: stored, runId, docId, lang, start, end, seekKey }: {
+const DEVANAGARI_ZERO = 0x966;
+const normalize = (text: string) => text
+  .replace(/\.0+(?!\d)/g, "")
+  .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - DEVANAGARI_ZERO))
+  .replace(/(?<=\d)[,.](?=\d{3})/g, "")
+  .replace(/[^\p{L}\p{N}]/gu, "")
+  .toLowerCase();
+
+/** Indexes of words that spell out one of the line's tokens (amount, LR number, ...), also across split words ("4 5 2 1"). */
+export function supportingWords(words: Span[], tokens: string[]): Set<number> {
+  const wanted = new Set(tokens.map(normalize).filter((token) => token.length >= 2));
+  const hits = new Set<number>();
+  const norm = words.map((word) => normalize(word.text));
+  for (let i = 0; i < norm.length; i++) {
+    let joined = "";
+    for (let j = i; j < Math.min(norm.length, i + 6); j++) {
+      joined += norm[j];
+      if (joined.length > 24) break;
+      if (wanted.has(joined)) {
+        for (let k = i; k <= j; k++) hits.add(k);
+        break;
+      }
+    }
+  }
+  return hits;
+}
+
+export default function AudioEvidence({ url, transcript: stored, runId, docId, lang, start, end, seekKey, tokens }: {
   url: string;
   transcript?: TranscriptOut;
   runId?: string | null;
@@ -36,6 +63,8 @@ export default function AudioEvidence({ url, transcript: stored, runId, docId, l
   start?: number | null;
   end?: number | null;
   seekKey: string;
+  /** Amount / LR / time tokens of the selected line, used to highlight only the words that support it. */
+  tokens?: string[];
 }) {
   const t = useTranslations("audit");
   const host = useRef<HTMLDivElement>(null);
@@ -79,13 +108,19 @@ export default function AudioEvidence({ url, transcript: stored, runId, docId, l
     };
   }, [url, attempt]);
 
-  useEffect(() => {
-    if (ready && start != null && Number.isFinite(start) && wave.current) {
-      wave.current.setTime(Math.max(0, Math.min(start, wave.current.getDuration())));
-    }
-  }, [ready, start, seekKey]);
+  const tokenKey = (tokens ?? []).join("|");
+  const matched = words.length && tokenKey ? supportingWords(words, tokenKey.split("|")) : new Set<number>();
+  const firstMatch = matched.size ? words[Math.min(...matched)].start : null;
+  const seekStart = firstMatch ?? start;
 
-  const inEvidence = (span: Span) => start != null && span.start != null && span.end != null &&
+  useEffect(() => {
+    if (ready && seekStart != null && Number.isFinite(seekStart) && wave.current) {
+      wave.current.setTime(Math.max(0, Math.min(seekStart, wave.current.getDuration())));
+    }
+  }, [ready, seekStart, seekKey]);
+
+  // One segment for the whole note makes the time range useless, so word matches win when there are any.
+  const inEvidence = (span: Span, index: number) => matched.size ? matched.has(index) : start != null && span.start != null && span.end != null &&
     (end == null ? span.start <= start && start < span.end : span.start < end && span.end > start);
   const active = (span: Span) => span.start != null && span.end != null && playing && span.start <= time && time < span.end;
   const seekTo = (span: Span) => {
@@ -120,7 +155,7 @@ export default function AudioEvidence({ url, transcript: stored, runId, docId, l
               const cls = cn(
                 "inline px-0.5 text-left",
                 seekable && "cursor-pointer hover:underline",
-                inEvidence(span) && "bg-[var(--evidence-fill)] shadow-[inset_0_-2px_0_var(--evidence-stroke)]",
+                inEvidence(span, i) && "bg-[var(--evidence-fill)] shadow-[inset_0_-2px_0_var(--evidence-stroke)]",
                 active(span) && "bg-signal text-white",
               );
               return seekable
