@@ -493,6 +493,10 @@
         "description": "मंज़ूर बिल आपके भुगतान के लिए फ़ाइल में डाउनलोड होते हैं।"
       }
     },
+    "flowTitle": "WhatsApp से मंज़ूर बिल तक",
+    "flowReceive": "बिल WhatsApp पर आता है",
+    "flowAudit": "Kanta हर चार्ज जाँचता है",
+    "flowApprove": "आप देय राशि मंज़ूर करते हैं",
     "screensTitle": "काम करते हुए देखें",
     "screens": {
       "dashboard": {

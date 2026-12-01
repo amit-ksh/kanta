@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { setLocale } from "@/app/actions";
-import { KantaLogo } from "@/components/brand/KantaMark";
+import { KantaLogo, KantaMark } from "@/components/brand/KantaMark";
 import proof from "@/lib/eval-proof.json";
 import { getModels } from "@/lib/models";
 import { DEMO_HREF } from "@/lib/site";
@@ -138,16 +138,50 @@ export default async function Landing() {
           <div className="landing-wrap landing-section">
             <h2 className="font-display">{t("screensTitle")}</h2>
             <div>
-              {(["dashboard", "audit", "phone"] as const).map((key) => (
-                <figure key={key} className={`landing-shot landing-shot-${key}`}>
-                  <div className="landing-shot-frame">
-                    <Image src={`/shots/${key}.png`} alt={t(`screens.${key}.alt`)}
-                      width={key === "phone" ? 390 : 1440} height={key === "phone" ? 844 : 900}
-                      sizes={key === "phone" ? "(max-width: 900px) 70vw, 20vw" : "(max-width: 900px) 100vw, 40vw"} loading="lazy" />
-                  </div>
-                  <figcaption>{t(`screens.${key}.caption`)}</figcaption>
-                </figure>
-              ))}
+              <div className="landing-shots-left">
+                <div className="landing-shots-pair">
+                  {(["dashboard", "audit"] as const).map((key) => (
+                    <figure key={key} className={`landing-shot landing-shot-${key}`}>
+                      <div className="landing-shot-frame">
+                        <Image src={`/shots/${key}.png`} alt={t(`screens.${key}.alt`)} width={1440} height={900}
+                          sizes="(max-width: 900px) 100vw, 40vw" loading="lazy" />
+                      </div>
+                      <figcaption>{t(`screens.${key}.caption`)}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <div className="landing-flow">
+                  <p className="meta-label">{t("flowTitle")}</p>
+                  <ol>
+                    <li>
+                      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 8h36v24H24l-10 8v-8H6z" /><path d="M14 17h20M14 24h12" /></svg>
+                      <span>{t("flowReceive")}</span>
+                    </li>
+                    <li aria-hidden="true" className="landing-flow-arrow"><svg viewBox="0 0 48 12"><path d="M0 6h44M38 1l6 5-6 5" /></svg></li>
+                    <li>
+                      <KantaMark tone="light" className="landing-flow-mark" />
+                      <span>{t("flowAudit")}</span>
+                    </li>
+                    <li aria-hidden="true" className="landing-flow-arrow"><svg viewBox="0 0 48 12"><path d="M0 6h44M38 1l6 5-6 5" /></svg></li>
+                    <li>
+                      <svg viewBox="0 0 48 48" aria-hidden="true" className="landing-flow-ok"><path d="M10 4h22l8 8v32H10z" /><path d="M32 4v8h8M17 28l5 5 10-11" /></svg>
+                      <span>{t("flowApprove")}</span>
+                    </li>
+                  </ol>
+                  <dl>
+                    {evaluation.map(({ label, value }) => (
+                      <div key={label}><dd>{value}</dd><dt>{label}</dt></div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
+              <figure className="landing-shot landing-shot-phone">
+                <div className="landing-shot-frame">
+                  <Image src="/shots/phone.png" alt={t("screens.phone.alt")} width={390} height={844}
+                    sizes="(max-width: 900px) 70vw, 20vw" loading="lazy" />
+                </div>
+                <figcaption>{t("screens.phone.caption")}</figcaption>
+              </figure>
             </div>
           </div>
         </section>
@@ -210,14 +244,12 @@ export default async function Landing() {
 
       <footer className="landing-footer">
         <div className="landing-wrap">
-          <div>
-            <KantaLogo tone="dark" />
-            <p>{brand("tagline")}</p>
-          </div>
+          <KantaLogo tone="dark" />
           <nav aria-label={t("footerLinks")}>
             {links.map((key) => <a key={key} href={anchors[key]}>{t(`nav.${key}`)}</a>)}
             <a href="/dashboard">{t("nav.console")}</a>
           </nav>
+          <p>{brand("tagline")}</p>
           <small>{t("copyright")}</small>
         </div>
       </footer>

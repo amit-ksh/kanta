@@ -493,6 +493,10 @@
         "description": "Approved bills download as a file for your payment run."
       }
     },
+    "flowTitle": "From WhatsApp to approved bill",
+    "flowReceive": "Bill arrives on WhatsApp",
+    "flowAudit": "Kanta audits every charge",
+    "flowApprove": "You approve the payable",
     "screensTitle": "See it working",
     "screens": {
       "dashboard": {
