@@ -144,7 +144,7 @@ export function TransporterView({ token, messages }: { token: string; messages: 
   // Hindi until the bill is known; then its reply language, unless the person picked one.
   const lang = chosen ?? query.data?.reply_lang ?? "hi";
   return (
-    <NextIntlClientProvider locale={lang} messages={messages[lang]}>
+    <NextIntlClientProvider locale={lang} messages={messages[lang]} timeZone="Asia/Kolkata">
       <Inner token={token} lang={lang} query={query} choose={setChosen} />
     </NextIntlClientProvider>
   );

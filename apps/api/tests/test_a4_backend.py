@@ -289,7 +289,9 @@ def test_bill_views_expose_counts_overrides_transcripts_and_public_page(audit_db
         assert client.post(f"/api/public/bills/{token}x/files",
                            files={"file": ("a.txt", b"x", "text/plain")}).status_code == 404
         transporters = client.get("/api/transporters").json()
-        assert transporters[0].keys() == {"id", "code", "name", "phone", "preferred_lang"}
+        assert transporters[0].keys() == {
+            "id", "code", "name", "phone", "preferred_lang", "bills", "open_issues", "savings",
+        }
 
 
 def test_public_upload_adds_evidence_and_reruns(audit_db, tmp_path, monkeypatch):  # noqa: F811

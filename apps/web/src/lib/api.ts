@@ -106,3 +106,8 @@ export const absoluteUrl = (url: string) => (/^https?:/.test(url) ? url : `${API
 
 export const eventsUrl = (runId: string) => `${API_URL}/api/runs/${encodeURIComponent(runId)}/events`;
 export const evidenceUrl = (id: string) => `${API_URL}/api/files/${encodeURIComponent(id)}`;
+
+export const getDashboard = (days: number) => request<components["schemas"]["DashboardOut"]>(`/api/dashboard?days=${days}`, { cache: "no-store" });
+export const getContracts = () => request<components["schemas"]["ContractOut"][]>("/api/contracts", { cache: "no-store" });
+export const getTransporters = (signal?: AbortSignal) => request<components["schemas"]["TransporterOut"][]>("/api/transporters", { cache: "no-store", signal });
+export const getTransporter = (id: string) => request<components["schemas"]["TransporterDetail"]>(`/api/transporters/${encodeURIComponent(id)}`, { cache: "no-store" });

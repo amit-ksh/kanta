@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { KpiTile } from "@/components/audit";
+import { RateLinesTable } from "@/components/console/ContractsDirectory";
+import { PageHeader } from "@/components/console/PageHeader";
+import { AuditLink, MoneyTile, ReportMoney, ReportUnavailable, VerdictMix } from "@/components/console/ReportParts";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ApiError, getTransporter, isOffline } from "@/lib/api";
+
+export default async function TransporterDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [t, c, statuses, format, row] = await Promise.all([
+    getTranslations("transporters"), getTranslations("common"), getTranslations("status"), getFormatter(),
+    getTransporter(id).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 404) notFound();
+      if (isOffline(error)) return null;
+      throw error;
+    }),
+  ]);
+  if (!row) return <><PageHeader title={t("title")} /><ReportUnavailable /></>;
+  const displayDate = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+  return (
+    <>
+      <PageHeader title={row.name} eyebrow={<Link href="/transporters" className="underline underline-offset-4">{t("title")}</Link>}
+        actions={row.phone && <Button variant="outline" asChild>
+          <Link href={`/simulator?phone=${encodeURIComponent(row.phone)}`}>{t("conversation")} <ArrowUpRight aria-hidden="true" /></Link>
+        </Button>} />
+      <div className="grid gap-4 bg-muted p-3 sm:gap-5 sm:p-5">
+        <dl className="flex flex-wrap gap-x-6 gap-y-3 border bg-background p-4">
+          {([[t("code"), row.code], [t("phone"), row.phone], [t("gstin"), row.gstin], [t("language"), t(row.preferred_lang === "hi" ? "hindi" : "english")]] as const).map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="meta-label">{label}</dt>
+              <dd className="font-mono text-sm [overflow-wrap:anywhere]">{value ?? "–"}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(125px,1fr))]">
+          <KpiTile value={format.number(row.bills)} label={t("bills")} />
+          <KpiTile value={format.number(row.open_issues)} label={t("openIssues")} />
+          <MoneyTile amount={row.billed} label={c("billed")} />
+          <MoneyTile amount={row.payable} label={c("payable")} />
+          <MoneyTile amount={row.savings} label={t("savings")} signal className={row.avg_reply_hours == null ? "col-span-2 sm:col-span-1" : undefined} />
+          {row.avg_reply_hours != null && <KpiTile value={format.number(row.avg_reply_hours, { maximumFractionDigits: 1 })} label={t("replyHours")} />}
+        </div>
+        <section className="min-w-0 border bg-background p-4">
+          <h2 className="font-display mb-4 text-[length:var(--text-d3)]">{t("verdictMix")}</h2>
+          <VerdictMix counts={row.verdict_counts} />
+        </section>
+        <section className="min-w-0 border bg-background">
+          <h2 className="font-display border-b px-4 py-3 text-[length:var(--text-d3)]">{t("recentBills")}</h2>
+          {row.recent_bills.length ? (
+            <Table className="min-w-[650px]">
+              <TableHeader><TableRow>
+                <TableHead>{c("bill")}</TableHead><TableHead>{t("received")}</TableHead><TableHead>{c("status")}</TableHead>
+                <TableHead className="text-right">{c("billed")}</TableHead><TableHead className="text-right">{c("payable")}</TableHead>
+                <TableHead className="text-right">{t("savings")}</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>{row.recent_bills.map((bill) => (
+                <TableRow key={bill.id}>
+                  <TableCell><AuditLink id={bill.id} billNo={bill.bill_no} /></TableCell>
+                  <TableCell className="font-mono text-xs whitespace-nowrap">{displayDate(bill.created_at)}</TableCell>
+                  <TableCell>{statuses(bill.status)}</TableCell>
+                  <TableCell><ReportMoney amount={bill.billed} /></TableCell>
+                  <TableCell><ReportMoney amount={bill.payable} /></TableCell>
+                  <TableCell><ReportMoney amount={bill.savings} /></TableCell>
+                </TableRow>
+              ))}</TableBody>
+            </Table>
+          ) : <p className="p-4 text-muted-foreground">{t("noBills")}</p>}
+        </section>
+        <section className="min-w-0 border bg-background">
+          <h2 className="font-display border-b px-4 py-3 text-[length:var(--text-d3)]">{t("rates")}</h2>
+          {row.rate_lines.length ? <RateLinesTable rates={row.rate_lines} /> : <p className="p-4 text-muted-foreground">{t("noRates")}</p>}
+        </section>
+      </div>
+    </>
+  );
+}

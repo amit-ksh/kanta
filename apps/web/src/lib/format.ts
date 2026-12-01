@@ -11,8 +11,8 @@ const inrFull = new Intl.NumberFormat("en-IN", {
 });
 
 /** Indian grouping: ₹1,24,500 (or ₹1,24,500.00 with decimals) */
-export function formatINR(n: number, decimals = false): string {
-  return (decimals ? inrFull : inr).format(n);
+export function formatINR(n: number | string, decimals = false): string {
+  return (decimals ? inrFull : inr).format(n as number | `${number}`);
 }
 
 export type ConfBand = "high" | "mid" | "low" | "none";

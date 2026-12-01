@@ -9,13 +9,13 @@ export function Money({
   decimals = false,
   className,
 }: {
-  value: number | null;
+  value: number | string | null;
   billed?: number;
   decimals?: boolean;
   className?: string;
 }) {
   const t = useTranslations("common");
-  const reduced = billed !== undefined && value !== null && billed !== value;
+  const reduced = billed !== undefined && value !== null && billed !== Number(value);
   return (
     <span className={cn("block text-right font-mono tabular-nums", className)}>
       {reduced && (

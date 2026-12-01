@@ -11,7 +11,9 @@
     "contracts": "Contracts",
     "trace": "Agent trace",
     "simulator": "Simulator",
-    "language": "Language"
+    "language": "Language",
+    "dashboard": "Dashboard",
+    "primary": "Primary navigation"
   },
   "verdict": {
     "approve": "Approve",
@@ -64,7 +66,8 @@
     "documents": "documents",
     "questionOpen": "question open",
     "questionsOpen": "questions open",
-    "demoData": "Demo data"
+    "demoData": "Demo data",
+    "close": "Close"
   },
   "status": {
     "DRAFT": "Draft",
@@ -283,7 +286,23 @@
     "phone": "Phone",
     "language": "Language",
     "bills": "Bills",
-    "disputed": "Disputed"
+    "disputed": "Disputed",
+    "code": "Code",
+    "openIssues": "Bills with open issues",
+    "savings": "Savings",
+    "empty": "No transporters have been added.",
+    "hindi": "Hindi",
+    "english": "English",
+    "view": "View transporter",
+    "conversation": "Open simulator conversation",
+    "replyHours": "Average reply hours",
+    "verdictMix": "Verdict mix",
+    "recentBills": "Recent bills",
+    "received": "Received",
+    "rates": "Rate lines",
+    "noBills": "This transporter has no bills.",
+    "noRates": "This transporter has no rate lines.",
+    "openIssuesShort": "Open issues"
   },
   "contracts": {
     "eyebrow": "Rate contracts",
@@ -296,7 +315,23 @@
     "detention": "Detention / day",
     "freeDrops": "Free drops",
     "extraDrop": "Extra drop",
-    "validTo": "Valid to"
+    "validTo": "Valid to",
+    "transporter": "Transporter",
+    "clearFilters": "Clear filters",
+    "rateCount": "{count, plural, one {# rate line} other {# rate lines}}",
+    "all": "All",
+    "noMatches": "No rate lines match these filters.",
+    "empty": "No rate contracts have been added.",
+    "details": "Rate terms",
+    "validFrom": "Valid from",
+    "aliases": "Aliases",
+    "unspecified": "Unspecified",
+    "linesBilled": "Lines billed",
+    "lastBilled": "Last billed",
+    "neverBilled": "Never billed",
+    "usage": "Usage",
+    "recentAudits": "Recent audits citing this rate",
+    "noAudits": "No audits cite this rate."
   },
   "simulator": {
     "sender": "Send as transporter",
@@ -320,7 +355,8 @@
     "blocked": "Blocked by the guard, not sent",
     "waiting": "Agent is waiting for more messages… ({seconds}s)",
     "working": "Agent is auditing…",
-    "openFile": "Open file"
+    "openFile": "Open file",
+    "noSenders": "No transporter has a phone number for the simulator."
   },
   "t": {
     "bill": "Bill",
@@ -359,12 +395,118 @@
     "language": "Language"
   },
   "landing": {
-    "eyebrow": "Freight audit agent",
-    "headlineA": "Audit every",
-    "headlineB": "load.",
-    "pitch": "Industrial, evidence-first auditing of transporter bills against rate contracts. Every number links back to the photo, PDF or voice note it came from.",
+    "eyebrow": "Infer-a-Thon · Freight Audit Agent",
+    "headlineA": "Freight bills audited on WhatsApp,",
+    "headlineB": "in Hindi and English",
+    "pitch": "Send a bill, LR or proof-of-delivery photo, or a driver’s voice note. The agent checks each charge against the contract, replies on WhatsApp, and queues the payable amount for human approval.",
     "cta": "Open console",
-    "ctaTrace": "See the agent trace",
-    "footer": "Let's audit every load."
+    "ctaSimulator": "Try the simulator",
+    "photoAlt": "An orange Indian freight truck at a steel warehouse loading yard",
+    "proofTitle": "Online evaluation",
+    "proofDescription": "Results from labelled freight cases audited with live SIE models.",
+    "baseline": "Baseline cases passed",
+    "subset": "A7 subset cases passed",
+    "payable": "Exact bill totals across {cases, number} A7 cases",
+    "ratio": "{correct, number}/{total, number}",
+    "problemTitle": "Where freight bills leak money",
+    "problemDescription": "Accounts teams check detention, extra drops, wrong vehicle rates and duplicate LRs by piecing together bills, contracts and WhatsApp evidence.",
+    "logistics": "India’s logistics cost as a share of GDP, FY24",
+    "invoiceErrors": "Freight invoices with errors, industry estimate",
+    "rateLeakage": "Freight spend lost to rate leakage, vendor estimate",
+    "workflowTitle": "From WhatsApp to approval",
+    "steps": {
+      "ingest": {
+        "title": "Ingest",
+        "description": "Receive bills, photos and voice notes through WhatsApp or the simulator."
+      },
+      "classify": {
+        "title": "Classify",
+        "description": "Identify bills, LRs, proof of delivery, e-way bills and driver messages."
+      },
+      "extract": {
+        "title": "Extract",
+        "description": "Read charge lines, references and delivery times with evidence links."
+      },
+      "match": {
+        "title": "Match",
+        "description": "Find the shipment and contract rate. Ask the transporter when the evidence is unclear."
+      },
+      "rules": {
+        "title": "Apply rules",
+        "description": "Check rates, free time, drops and duplicates. Calculate amounts with decimal arithmetic."
+      },
+      "decide": {
+        "title": "Decide",
+        "description": "Record each verdict and explain it using the verified facts."
+      },
+      "reply": {
+        "title": "Reply and guard",
+        "description": "Draft a Hindi or English reply and screen it before it can be sent."
+      },
+      "approve": {
+        "title": "Approve and act",
+        "description": "A controller approves the payable amount before payment export."
+      }
+    },
+    "modelsTitle": "SIE models used",
+    "models": {
+      "classify": "Document and intent classification",
+      "documents": "PDF to Markdown",
+      "ocr": "Image OCR",
+      "speech": "Hindi and English transcription",
+      "extract": "Structured extraction",
+      "extractFallback": "Extraction fallback",
+      "embed": "Semantic embeddings",
+      "rerank": "Rate match reranking",
+      "translate": "Translation",
+      "guard": "Message guard",
+      "decide": "Decision explanations",
+      "draft": "Reply drafting",
+      "pii": "Personal data detection"
+    },
+    "event": "Infer-a-Thon · Track 1"
+  },
+  "dashboard": {
+    "title": "Audit dashboard",
+    "period": "Reporting period",
+    "days": "{days, number} days",
+    "billsAudited": "Bills audited",
+    "savings": "Savings",
+    "autoDecided": "Auto-decided lines",
+    "medianTime": "Median audit time",
+    "seconds": "{value} s",
+    "trend": "Daily audit trend",
+    "trendDescription": "Daily billed amounts and savings on a shared scale",
+    "dailyData": "View daily figures",
+    "date": "Date",
+    "activity": "{lines, plural, one {# line} other {# lines}} audited · {calls, number} SIE calls",
+    "verdictMix": "Verdict mix",
+    "ruleSavings": "Savings by rule",
+    "noSavings": "No savings recorded in this period.",
+    "savingsFormula": "Computed as billed minus payable on decided lines. Rule adjustments use the first recorded rule.",
+    "lineCount": "{count, plural, one {# line} other {# lines}}",
+    "byTransporter": "By transporter",
+    "transporter": "Transporter",
+    "bills": "Bills",
+    "disputeRate": "Dispute rate",
+    "noBills": "No audited bills in this period.",
+    "attention": "Needs attention",
+    "noAttention": "Nothing needs attention in this period.",
+    "issues": {
+      "ask": "Open questions",
+      "hold": "Held lines",
+      "dispute": "Disputed lines",
+      "needs_review_messages": "Messages to review",
+      "pending_approval": "Pending approvals"
+    },
+    "rules": {
+      "R-RATE-01": "Contract rate",
+      "R-DET-01": "Detention",
+      "R-DUP-02": "Duplicate charges",
+      "R-DRP-01": "Extra drops",
+      "R-VEH-01": "Vehicle mismatch",
+      "UNATTRIBUTED": "No recorded rule",
+      "MANUAL_OVERRIDE": "Manual override"
+    }
   }
 }

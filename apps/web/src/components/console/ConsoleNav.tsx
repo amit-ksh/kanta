@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useBills } from "@/hooks/use-bills";
 import { cn } from "@/lib/utils";
 import { LocaleToggle } from "@/components/locale-toggle";
 
 const ITEMS = [
+  { key: "dashboard", href: "/dashboard", match: ["/dashboard"] },
   { key: "inbox", href: "/inbox", match: ["/inbox"] },
   { key: "audits", href: "/audits/SRR-2611-0457", match: ["/audits"] },
   { key: "approvals", href: "/approvals", match: ["/approvals"] },
@@ -31,6 +33,13 @@ function Brand() {
 export function ConsoleNav() {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  const mobileNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = mobileNav.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav?.clientWidth || !active) return;
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
   const { data } = useBills();
   const latestBill = data?.[0];
   const lastRun = data?.find((bill) => bill.run_id)?.run_id;
@@ -42,7 +51,7 @@ export function ConsoleNav() {
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[200px] shrink-0 flex-col bg-sidebar py-5 text-sidebar-foreground md:flex">
         <Brand />
-        <nav aria-label="Primary" className="flex-1">
+        <nav aria-label={t("primary")} className="flex-1">
           {ITEMS.map((it, i) => {
             const active = it.match.some((m) => pathname.startsWith(m));
             return (
@@ -78,7 +87,7 @@ export function ConsoleNav() {
           </div>
           <LocaleToggle dark />
         </div>
-        <nav aria-label="Primary" className="flex overflow-x-auto">
+        <nav ref={mobileNav} aria-label={t("primary")} className="relative flex overflow-x-auto">
           {ITEMS.map((it, i) => {
             const active = it.match.some((m) => pathname.startsWith(m));
             return (

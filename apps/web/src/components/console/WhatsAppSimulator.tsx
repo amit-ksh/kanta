@@ -13,16 +13,21 @@ import { simulatorSeed } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { DataProblem, DataSkeleton } from "./QueryState";
 
-// The seed catalog has no API endpoint. These are the current demo senders.
-const senders = [
+// Sender choices for the existing offline simulator demo.
+const offlineSenders = [
   { name: "Shree Ram Roadlines", phone: "+919800001204" },
   { name: "Western Axis Carriers", phone: "+919800001205" },
   { name: "Deccan Goods Express", phone: "+919800001206" },
 ];
 
-export function WhatsAppSimulator() {
+export function WhatsAppSimulator({ senders = offlineSenders, initialPhone }: {
+  senders?: { name: string; phone: string }[];
+  initialPhone?: string;
+}) {
   const t = useTranslations("simulator");
-  const [phone, setPhone] = useState(senders[0].phone);
+  const [phone, setPhone] = useState(() => senders.find((sender) => sender.phone === initialPhone)?.phone
+    ?? senders[0]?.phone ?? "");
+  if (!phone) return <p className="text-sm text-muted-foreground">{t("noSenders")}</p>;
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
@@ -79,7 +84,7 @@ function Conversation({ phone }: { phone: string }) {
   const outCount = conversation.filter((message) => message.dir === "in").length + held.length;
   const live = [...conversation, ...held].sort((a, b) => a.seq - b.seq);
   const messages = query.data ? live
-    : sample && phone === senders[0].phone ? simulatorSeed.map((message) => ({
+    : sample && phone === offlineSenders[0].phone ? simulatorSeed.map((message) => ({
       ...message, seq: 0, kind: "message" as const, lang: undefined, file: message.attachment ? { name: message.attachment, href: "" } : undefined,
     })) : [];
   const last = messages.at(-1)?.id;

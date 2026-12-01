@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { MetaLabel } from "@/components/audit";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,4 +23,9 @@ export function DataSkeleton({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-10 rounded-none" />)}
     </div>
   );
+}
+
+export function ReportUnavailable() {
+  const router = useRouter();
+  return <DataProblem retry={() => router.refresh()} />;
 }

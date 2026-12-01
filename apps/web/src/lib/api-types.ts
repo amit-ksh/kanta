@@ -141,6 +141,57 @@ export interface paths {
         patch: operations["patch_line_api_bills__bill_id__lines__line_no__patch"];
         trace?: never;
     };
+    "/api/bills/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Bills */
+        post: operations["export_bills_api_bills_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exports */
+        get: operations["list_exports_api_exports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{batch_id}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Export */
+        get: operations["download_export_api_exports__batch_id__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{evidence_id}": {
         parameters: {
             query?: never;
@@ -175,6 +226,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Contracts */
+        get: operations["list_contracts_api_contracts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transporters": {
         parameters: {
             query?: never;
@@ -184,6 +269,23 @@ export interface paths {
         };
         /** List Transporters */
         get: operations["list_transporters_api_transporters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transporters/{transporter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Transporter */
+        get: operations["get_transporter_api_transporters__transporter_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -278,6 +380,25 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** Attention */
+        Attention: {
+            /** Id */
+            id: string;
+            /** Bill No */
+            bill_no: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ask" | "hold" | "dispute" | "needs_review_messages" | "pending_approval";
+            /** Count */
+            count: number;
+        };
         /** AuditLine */
         AuditLine: {
             /** Line No */
@@ -319,6 +440,18 @@ export interface components {
             transporter_reason: string;
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
+        };
+        /** AuditReference */
+        AuditReference: {
+            /** Id */
+            id: string;
+            /** Bill No */
+            bill_no: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** BillDetail */
         BillDetail: {
@@ -457,6 +590,19 @@ export interface components {
             /** File */
             file: string;
         };
+        /** ContractOut */
+        ContractOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Transporter Id */
+            transporter_id: string;
+            /** Transporter */
+            transporter: string;
+            /** Rate Lines */
+            rate_lines: components["schemas"]["RateLineOut"][];
+        };
         /** ConversationMessage */
         ConversationMessage: {
             /** Id */
@@ -482,6 +628,71 @@ export interface components {
             media_uri: string | null;
             /** Media Mime */
             media_mime: string | null;
+        };
+        /** DailyAudit */
+        DailyAudit: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Bills
+             * @default 0
+             */
+            bills: number;
+            /**
+             * Billed
+             * Format: decimal
+             * @default 0.00
+             */
+            billed: string;
+            /**
+             * Savings
+             * Format: decimal
+             * @default 0.00
+             */
+            savings: string;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Period Days */
+            period_days: number;
+            /** Bills Audited */
+            bills_audited: number;
+            /** Lines Audited */
+            lines_audited: number;
+            /**
+             * Total Billed
+             * Format: decimal
+             */
+            total_billed: string;
+            /**
+             * Total Payable
+             * Format: decimal
+             */
+            total_payable: string;
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /** Savings By Rule */
+            savings_by_rule: components["schemas"]["SavingsRule"][];
+            verdict_counts: components["schemas"]["VerdictCounts"];
+            /** By Transporter */
+            by_transporter: components["schemas"]["TransporterStats"][];
+            open: components["schemas"]["OpenCounts"];
+            /** Median Audit Seconds */
+            median_audit_seconds: number | null;
+            /** Sie Calls */
+            sie_calls: number;
+            /** Auto Decided Share */
+            auto_decided_share: number;
+            /** Daily */
+            daily: components["schemas"]["DailyAudit"][];
+            /** Attention */
+            attention: components["schemas"]["Attention"][];
         };
         /**
          * Direction
@@ -524,6 +735,20 @@ export interface components {
             /** T End */
             t_end?: number | null;
         };
+        /** ExportBatchOut */
+        ExportBatchOut: {
+            /** Id */
+            id: string;
+            /** By */
+            by: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Bill Ids */
+            bill_ids: string[];
+        };
         /** FieldDetail */
         FieldDetail: {
             /** Name */
@@ -563,6 +788,34 @@ export interface components {
             label: string;
             /** Score */
             score: number;
+        };
+        /** OpenCounts */
+        OpenCounts: {
+            /**
+             * Ask
+             * @default 0
+             */
+            ask: number;
+            /**
+             * Hold
+             * @default 0
+             */
+            hold: number;
+            /**
+             * Dispute
+             * @default 0
+             */
+            dispute: number;
+            /**
+             * Needs Review Messages
+             * @default 0
+             */
+            needs_review_messages: number;
+            /**
+             * Pending Approval
+             * @default 0
+             */
+            pending_approval: number;
         };
         /** OverrideOut */
         OverrideOut: {
@@ -646,10 +899,98 @@ export interface components {
             /** Runs After Seconds */
             runs_after_seconds: number;
         };
+        /** RateLineOut */
+        RateLineOut: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string | null;
+            /** Transporter */
+            transporter: string;
+            /** Lane From */
+            lane_from: string;
+            /** Lane To */
+            lane_to: string;
+            /** Vehicle Type */
+            vehicle_type: string;
+            /**
+             * Base Rate
+             * Format: decimal
+             */
+            base_rate: string;
+            /** Free Hours */
+            free_hours: number;
+            /**
+             * Detention Per Day
+             * Format: decimal
+             */
+            detention_per_day: string;
+            /** Free Drops */
+            free_drops: number;
+            /**
+             * Extra Drop Rate
+             * Format: decimal
+             */
+            extra_drop_rate: string;
+            /** Aliases */
+            aliases: string[];
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Lines Billed */
+            lines_billed: number;
+            /** Last Billed At */
+            last_billed_at: string | null;
+            /** Recent Audits */
+            recent_audits: components["schemas"]["AuditReference"][];
+        };
+        /** RecentBill */
+        RecentBill: {
+            /**
+             * Billed
+             * Format: decimal
+             */
+            billed: string;
+            /**
+             * Payable
+             * Format: decimal
+             */
+            payable: string;
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /** Id */
+            id: string;
+            /** Bill No */
+            bill_no: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            status: components["schemas"]["BillStatus"];
+        };
         /** ReleaseRequest */
         ReleaseRequest: {
             /** Approver */
             approver: string;
+        };
+        /** SavingsRule */
+        SavingsRule: {
+            /** Rule Id */
+            rule_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Amount
+             * Format: decimal
+             */
+            amount: string;
+            /** Lines */
+            lines: number;
         };
         /** TranscriptOut */
         TranscriptOut: {
@@ -673,6 +1014,47 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TransporterDetail */
+        TransporterDetail: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Preferred Lang */
+            preferred_lang: string;
+            /** Bills */
+            bills: number;
+            /** Open Issues */
+            open_issues: number;
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /** Gstin */
+            gstin: string | null;
+            /**
+             * Billed
+             * Format: decimal
+             */
+            billed: string;
+            /**
+             * Payable
+             * Format: decimal
+             */
+            payable: string;
+            verdict_counts: components["schemas"]["VerdictCounts"];
+            /** Avg Reply Hours */
+            avg_reply_hours: number | null;
+            /** Recent Bills */
+            recent_bills: components["schemas"]["RecentBill"][];
+            /** Rate Lines */
+            rate_lines: components["schemas"]["RateLineOut"][];
+        };
         /** TransporterOut */
         TransporterOut: {
             /** Id */
@@ -685,6 +1067,41 @@ export interface components {
             phone: string | null;
             /** Preferred Lang */
             preferred_lang: string;
+            /** Bills */
+            bills: number;
+            /** Open Issues */
+            open_issues: number;
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+        };
+        /** TransporterStats */
+        TransporterStats: {
+            /**
+             * Billed
+             * Format: decimal
+             */
+            billed: string;
+            /**
+             * Payable
+             * Format: decimal
+             */
+            payable: string;
+            /**
+             * Savings
+             * Format: decimal
+             */
+            savings: string;
+            /** Transporter Id */
+            transporter_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Bills */
+            bills: number;
+            /** Dispute Rate */
+            dispute_rate: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -860,7 +1277,9 @@ export interface operations {
     };
     list_bills_api_bills_get: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: components["schemas"]["BillStatus"][] | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -874,6 +1293,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1011,6 +1439,90 @@ export interface operations {
             };
         };
     };
+    export_bills_api_bills_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exports_api_exports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportBatchOut"][];
+                };
+            };
+        };
+    };
+    download_export_api_exports__batch_id__csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_file_api_files__evidence_id__get: {
         parameters: {
             query?: never;
@@ -1071,6 +1583,57 @@ export interface operations {
             };
         };
     };
+    dashboard_api_dashboard_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contracts_api_contracts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractOut"][];
+                };
+            };
+        };
+    };
     list_transporters_api_transporters_get: {
         parameters: {
             query?: never;
@@ -1087,6 +1650,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransporterOut"][];
+                };
+            };
+        };
+    };
+    get_transporter_api_transporters__transporter_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transporter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransporterDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

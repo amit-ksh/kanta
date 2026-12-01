@@ -177,20 +177,6 @@ export const approvals = [
   { id: "VTL-2611-1180", billNo: "VTL/2611/1180", transporter: "Vijay Transport Lines", billed: 51000, payable: 46500, flagged: 1 },
 ];
 
-export const transporters = [
-  { id: "t1", name: "Shree Ram Roadlines", gstin: "27AAECS1234F1Z5", phone: "+91 98•••• 1204", lang: "hi", bills: 42, disputed: "6.4%" },
-  { id: "t2", name: "Vijay Transport Lines", gstin: "27AABCV5521K1Z2", phone: "+91 97•••• 8830", lang: "hi", bills: 31, disputed: "11.2%" },
-  { id: "t3", name: "Gupta Roadcarriers", gstin: "07AAFCG9087M1Z9", phone: "+91 99•••• 4417", lang: "en", bills: 58, disputed: "2.1%" },
-  { id: "t4", name: "Mahalaxmi Karwan Transport", gstin: "27AAHFM3340B1Z1", phone: "+91 90•••• 6172", lang: "hi", bills: 19, disputed: "8.0%" },
-];
-
-export const contracts = [
-  { id: "RATE-PNQ-NSK-32FT", lane: "Pune (Chakan) → Nashik", vehicle: "32ft SXL", baseRate: 18400, freeHours: 24, detention: 3000, freeDrops: 1, extraDrop: 1500, validTo: "31 Mar 2027" },
-  { id: "RATE-PNQ-MUM-20FT", lane: "Pune → Mumbai (Bhiwandi)", vehicle: "20ft", baseRate: 12600, freeHours: 12, detention: 2200, freeDrops: 1, extraDrop: 1200, validTo: "31 Mar 2027" },
-  { id: "RATE-DEL-JPR-32FT", lane: "Delhi → Jaipur", vehicle: "32ft MXL", baseRate: 31500, freeHours: 24, detention: 3500, freeDrops: 2, extraDrop: 1800, validTo: "30 Sep 2027" },
-  { id: "RATE-NSK-AMD-24FT", lane: "Nashik → Ahmedabad", vehicle: "24ft", baseRate: 28900, freeHours: 24, detention: 2800, freeDrops: 1, extraDrop: 1600, validTo: "30 Jun 2027" },
-];
-
 export type Engine = "sie" | "llm" | "code";
 
 export interface TraceStepData {
