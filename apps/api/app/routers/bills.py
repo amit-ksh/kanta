@@ -1,16 +1,16 @@
 
 from datetime import datetime
 from decimal import Decimal
-from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app import storage
 from app.db import get_session
 from app.enums import BillStatus, Direction, Verdict
 from app.line_title import line_titles
@@ -111,6 +111,11 @@ class BillMessage(BaseModel):
     released_by: str | None
     created_at: datetime
     guard_passed: bool
+    guard_override: str | None = None
+    wa_message_id: str | None = None
+    delivery_error: dict | None = None
+    delivered_at: datetime | None = None
+    read_at: datetime | None = None
 
 
 class BillDetailLine(AuditLine):
@@ -252,6 +257,8 @@ def message_out(row: Message) -> BillMessage:
         body=row.body or "", status=row.status or "draft",
         guard_reasons=list(guard.get("reasons") or []), released_by=row.released_by,
         created_at=row.created_at, guard_passed=bool(guard.get("passed", True)),
+        guard_override=guard.get("guard_override"), wa_message_id=row.wa_message_id,
+        delivery_error=row.delivery_error, delivered_at=row.delivered_at, read_at=row.read_at,
     )
 
 
@@ -298,21 +305,28 @@ def get_bill(bill_id: str, session: Session = Depends(get_session)):
     return detail(session, get_row(session, bill_id))
 
 
-@files.get("/{evidence_id}", response_class=FileResponse)
+@files.get("/{evidence_id}", response_class=Response)
 def get_file(evidence_id: str, session: Session = Depends(get_session)):
     row = session.get(StoredEvidence, evidence_id)
     if row is None or not row.file_uri:
         raise HTTPException(404, "File not found")
-    path = Path(row.file_uri).resolve()
-    if not path.is_relative_to(settings.upload_path.resolve()) or not path.is_file():
-        raise HTTPException(404, "File not found")
+    try:
+        data, _ = storage.get(row.file_uri, confine=True)
+    except storage.StorageError:
+        raise HTTPException(404, "File not found") from None
     safe_inline = {"application/pdf", "image/jpeg", "image/png", "image/webp",
                    "audio/ogg", "audio/mpeg", "audio/wav", "text/plain"}
     mime = row.mime if row.mime in safe_inline else "application/octet-stream"
-    return FileResponse(
-        path, media_type=mime, filename=path.name.partition("_")[2] or path.name,
-        content_disposition_type="inline" if row.mime in safe_inline else "attachment",
-        headers={"X-Content-Type-Options": "nosniff"},
+    name = storage.display_name(row.file_uri)
+    disposition = "inline" if row.mime in safe_inline else "attachment"
+    if name.isascii() and '"' not in name:
+        disposition += f'; filename="{name}"'
+    else:
+        disposition += f"; filename*=UTF-8''{quote(name)}"
+    return Response(
+        data, media_type=mime,
+        headers={"X-Content-Type-Options": "nosniff", "Content-Length": str(len(data)),
+                 "Content-Disposition": disposition},
     )
 
 

@@ -66,7 +66,17 @@ WA_ACCESS_TOKEN=
 WA_APP_SECRET=
 WA_VERIFY_TOKEN=
 WA_API_VERSION=        # copy from dashboard, e.g. v2x.0
+WA_TEST_SENDER_MAP=    # optional, see below
 ```
+
+### Mapping your own phone to a transporter (testing)
+Set `WA_TEST_SENDER_MAP` to a comma list of `number=transporter` pairs (transporter code or id; the
+number may be written with or without `+`, Meta sends it without). Example, to be treated as
+Shree Ram Roadlines:
+```
+WA_TEST_SENDER_MAP=919XXXXXXXXX=SRR
+```
+Restart the API after editing `.env`. Do not commit real numbers.
 
 ## Checklist
 - [ ] Developer account + app created
@@ -76,3 +86,29 @@ WA_API_VERSION=        # copy from dashboard, e.g. v2x.0
 - [ ] Incoming text + image + voice note reach `/webhooks/whatsapp`
 - [ ] System-user permanent token in `.env`
 - [ ] Backup template submitted for approval
+
+## Twilio sandbox (fallback)
+Use this when the Meta business portfolio is blocked (error 131031). The Meta channel stays in place; Twilio is a second live channel. Bills are stored with `channel = "twilio"`, and replies, approvals and confirmations go back through the channel the bill arrived on.
+
+1. **Twilio Console → Messaging → Try it out → Send a WhatsApp message** (the WhatsApp sandbox).
+2. From your phone, send `join <your-sandbox-code>` to the sandbox number (shown on that page, usually `+1 415 523 8886`). Every tester phone must join.
+3. Start a tunnel (`ngrok http 8099`, or the port your API uses) and copy the `https://…` URL.
+4. **Sandbox settings:**
+   - **When a message comes in:** `https://<ngrok>/webhooks/twilio`, method **POST**.
+   - **Status callback URL:** `https://<ngrok>/webhooks/twilio/status`, method **POST**.
+5. Add the env lines below to `.env` and restart the API.
+
+```
+WA_PROVIDER=twilio              # default is meta; only used when a message has no stored channel
+TWILIO_ACCOUNT_SID=             # Console home, starts with AC
+TWILIO_AUTH_TOKEN=              # Console home; also used to verify X-Twilio-Signature
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+TWILIO_WEBHOOK_URL=https://<ngrok>/webhooks/twilio   # exact public URL, used for signature checks
+```
+`TWILIO_WEBHOOK_URL` must match what you typed in the Twilio console character for character (it is part of the signed string). If left empty we rebuild the URL from `X-Forwarded-Proto` / `Host`. The status callback sent with each outbound message is derived from it (`…/webhooks/twilio/status`). Requests with a bad `X-Twilio-Signature` get 403; if `TWILIO_AUTH_TOKEN` is empty the check is skipped with a warning.
+
+Limits to know:
+- **Sandbox sessions expire after 72 hours.** Re-send `join <code>` from the phone to reconnect.
+- **Free-form replies are allowed for 24 hours after the user's last message.** Outside that window Twilio reports error 63016 on the status callback and the message shows as `delivery_failed`.
+- Twilio bodies are limited to 1600 characters; longer replies are split into several messages.
+- Incoming media is downloaded with the account SID and auth token as basic auth.

@@ -66,6 +66,7 @@ class AuditMessage(BaseModel):
     kind: Literal["summary", "question", "dispute"]
     guard_passed: bool
     guard_reasons: list[str] = Field(default_factory=list)
+    guard_override: str | None = None              # why a lone "Controversial" verdict was overridden
     needs_review: bool = False                     # guard said "Controversial": a human may release it
 
 

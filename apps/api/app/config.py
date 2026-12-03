@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, PositiveFloat
+from pydantic import Field, PositiveFloat, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -16,6 +16,12 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://freight:freight@localhost:5432/freight"
 
+    # Neon / Render hand out postgres:// or postgresql:// URLs (often with ?sslmode=require).
+    # The app uses psycopg 3, so normalise to postgresql+psycopg://.
+    db_pool_size: int = Field(default=3, ge=1)
+    db_max_overflow: int = Field(default=2, ge=0)
+    db_pool_recycle_s: int = Field(default=240, ge=0)
+
     offline_mode: Literal['auto', '1', '0'] = 'auto'
 
     sie_api_key: str = ''
@@ -27,6 +33,15 @@ class Settings(BaseSettings):
     wa_app_secret: str = ""
     wa_verify_token: str = ""
     wa_api_version: str = "v21.0"
+    # Optional "msisdn=CODE" comma list mapping tester phones to transporters (code or id).
+    wa_test_sender_map: str = ""
+    # Twilio WhatsApp sandbox (second live channel). WA_PROVIDER picks the default provider.
+    wa_provider: Literal["meta", "twilio"] = "meta"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = ""  # e.g. whatsapp:+14155238886
+    # Exact public URL Twilio posts to (signature validation behind ngrok), e.g. https://x.ngrok.app/webhooks/twilio
+    twilio_webhook_url: str = ""
 
     llm_decide_model: str = f"sie:{SIE_CHAT_DEFAULT}"
     llm_reply_model: str = f"sie:{SIE_CHAT_DEFAULT}"
@@ -54,6 +69,11 @@ class Settings(BaseSettings):
     embedding_dim: int = 1024
 
     upload_dir: str = "data/uploads"
+    # "disk": files under upload_dir (default). "db": bytes in the stored_file table (Render's
+    # free disk is wiped on every restart). Existing disk paths stay readable under either.
+    storage_backend: Literal["disk", "db"] = "disk"
+    # Extra allowed browser origins, comma separated (PUBLIC_WEB_URL is always allowed).
+    cors_origins: str = ""
     public_web_url: str = "http://localhost:3000"
     public_link_secret: str = "dev-only-public-link-secret-change-me"
     inbound_quiet_seconds: float = Field(default=15, ge=0)
@@ -61,6 +81,21 @@ class Settings(BaseSettings):
     # Our own company, allowed to appear in outgoing messages (optional).
     company_name: str = ""
     company_gstin: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_database_url(cls, value: str) -> str:
+        value = value.strip()
+        for prefix in ("postgresql+psycopg2://", "postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix):]
+        return value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = ["http://localhost:3000", self.public_web_url.rstrip("/")]
+        origins += [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        return list(dict.fromkeys(origins))
 
     @property
     def offline(self) -> bool:

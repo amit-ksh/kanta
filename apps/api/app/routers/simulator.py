@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app import storage
 from app.channels import SimulatorChannel
 from app.channels.base import InboundMessage
 from app.db import get_session
@@ -72,8 +73,7 @@ async def post_message(
 
 
 def file_name(evidence: Evidence) -> str:
-    base = (evidence.file_uri or "").replace("\\", "/").rsplit("/", 1)[-1]
-    return base.partition("_")[2] or base or "file"
+    return storage.display_name(evidence.file_uri)
 
 
 @router.get("/conversation/{phone}", response_model=list[ConversationMessage], include_in_schema=False)

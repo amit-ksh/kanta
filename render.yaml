@@ -1,0 +1,46 @@
+# Render Blueprint: API only. The web app is deployed to Cloudflare Workers (docs/deploy.md).
+# No real values live here; every secret is set in the Render dashboard (sync: false).
+services:
+  - type: web
+    name: kanta-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: STORAGE_BACKEND
+        value: db
+      - key: DATABASE_URL
+        sync: false
+      - key: SIE_API_KEY
+        sync: false
+      - key: SIE_BASE_URL
+        sync: false
+      - key: PUBLIC_LINK_SECRET
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WA_PHONE_NUMBER_ID
+        sync: false
+      - key: WA_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: WA_ACCESS_TOKEN
+        sync: false
+      - key: WA_APP_SECRET
+        sync: false
+      - key: WA_VERIFY_TOKEN
+        sync: false
+      - key: WA_PROVIDER
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: TWILIO_WEBHOOK_URL
+        sync: false

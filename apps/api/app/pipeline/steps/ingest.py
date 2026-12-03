@@ -1,14 +1,15 @@
 import hashlib
-import mimetypes
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
+from app import storage
 from app.config import settings
 from app.db import SessionLocal
 from app.enums import BillStatus, Verdict
-from app.models import Bill, Evidence, Message, Transporter
+from app.models import Bill, Evidence, Message
 from app.pipeline.runner import StepResult
+from app.senders import transporter_for_phone
 
 
 def store_evidence(
@@ -22,15 +23,10 @@ def store_evidence(
     ).limit(1))
     if existing:
         return existing, False
-    target = settings.upload_path / bill.id
-    target.mkdir(parents=True, exist_ok=True)
-    safe_name = Path(name).name.replace(":", "_")[:120] or "upload"
-    dest = target / f"{digest}_{safe_name}"
-    dest.write_bytes(data)
+    uri = storage.put(data, mime, name, scope=bill.id, session=session)
     row = Evidence(
-        bill_id=bill.id, kind=kind or "unknown", text=text, file_uri=str(dest),
-        mime=(mime or mimetypes.guess_type(safe_name)[0] or "application/octet-stream").split(";")[0],
-        sha256=digest,
+        bill_id=bill.id, kind=kind or "unknown", text=text, file_uri=uri,
+        mime=storage.guess_mime(storage.safe_name(name), mime), sha256=digest,
     )
     session.add(row)
     session.flush()
@@ -41,9 +37,7 @@ def run(ctx: dict) -> StepResult:
     with SessionLocal() as session:
         bill = session.get(Bill, ctx["bill_id"], with_for_update=True) if ctx["bill_id"] else None
         if bill is None:
-            sender = session.scalar(select(Transporter).where(
-                func.ltrim(Transporter.phone, "+") == ctx["sender"]
-            )) if ctx["sender"] else None
+            sender = transporter_for_phone(session, ctx["sender"])
             bill = Bill(
                 source_phone=ctx["sender"] or None, run_id=ctx["run_id"],
                 received_via=ctx["channel"], transporter_id=sender.id if sender else None,

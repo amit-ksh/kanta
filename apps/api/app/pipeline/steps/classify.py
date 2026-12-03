@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 
+from app import storage
 from app.config import settings
 from app.db import SessionLocal
 from app.models import Evidence
@@ -61,12 +62,13 @@ def sidecar_text(source: str | None) -> str | None:
     return None
 
 
-def read_online(path: Path, mime: str, kind: str) -> tuple[str, list | None, str | None, dict | None]:
+def read_online(uri: str, mime: str, kind: str) -> tuple[str, list | None, str | None, dict | None]:
+    path = Path(uri)
     suffix = path.suffix.lower()
     if kind == "chat_text":
-        return path.read_text(encoding="utf-8-sig", errors="replace"), None, None, None
+        return storage.read_text(uri), None, None, None
     if kind == "voice_note":
-        result = sie.transcribe(path.read_bytes(), filename=path.name)
+        result = sie.transcribe(storage.read_bytes(uri), filename=path.name)
         lang = result.get("language")
         voice = {key: result.get(key) for key in ("words", "duration")}
         return result.get("text", ""), result.get("segments"), (
@@ -74,9 +76,9 @@ def read_online(path: Path, mime: str, kind: str) -> tuple[str, list | None, str
         ), voice
     if suffix in IMAGE_EXT or mime.startswith("image/"):
         fmt = suffix.lstrip(".") or mime.partition("/")[2]
-        return sie.image_to_text(path.read_bytes(), fmt), None, None, None
+        return sie.image_to_text(storage.read_bytes(uri), fmt), None, None, None
     if suffix == ".pdf" or mime == "application/pdf":
-        return sie.doc_to_markdown(path.read_bytes()), None, None, None
+        return sie.doc_to_markdown(storage.read_bytes(uri)), None, None, None
     return "", None, None, None
 
 
@@ -98,12 +100,12 @@ def run(ctx: dict) -> StepResult:
             if settings.offline:
                 text = sidecar_text(item["source"]) or text
                 if path.suffix.lower() == ".txt" and text is None:
-                    text = path.read_text(encoding="utf-8-sig", errors="replace")
+                    text = storage.read_text(item["path"])
             elif kind != "bill_excel":
                 doc_errors = {}
                 segments = voice = None
                 try:
-                    text, segments, declared_lang, voice = read_online(path, item["mime"] or "", kind)
+                    text, segments, declared_lang, voice = read_online(item["path"], item["mime"] or "", kind)
                 except Exception as exc:
                     doc_errors["read"] = model_error(exc)
                 reads[row.id] = {"text": text, "segments": segments, "lang": declared_lang}
@@ -129,7 +131,7 @@ def run(ctx: dict) -> StepResult:
                     errors[row.id] = doc_errors
             lang = declared_lang or (language(text) if text else row.lang)
             row.kind, row.lang = kind, lang
-            doc = ClassifiedDoc(path=str(path), kind=kind, confidence=score, lang=lang)
+            doc = ClassifiedDoc(path=item["path"], kind=kind, confidence=score, lang=lang)
             docs.append({"id": row.id, **doc.model_dump(mode="json")})
         session.commit()
     engine = "sie:classify" if used_classifier else "offline:heuristic" if settings.offline else "code"

@@ -14,17 +14,18 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from weakref import WeakValueDictionary
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 
-from app.channels import SimulatorChannel, WhatsAppCloudChannel
+from app.channels import get_channel
 from app.channels.base import Channel, InboundMessage
 from app.config import settings
 from app.db import SessionLocal
 from app.enums import BillStatus, Direction
-from app.models import Bill, BillLine, InboundEvent, LineOverride, Message, Transporter
+from app.models import Bill, BillLine, InboundEvent, LineOverride, Message
 from app.pipeline.entry import run_audit
 from app.pipeline.steps.extract import lr_number
 from app.pipeline.steps.ingest import store_evidence
+from app.senders import transporter_for_phone
 
 log = logging.getLogger(__name__)
 GROUPING_WINDOW = timedelta(minutes=10)
@@ -58,7 +59,7 @@ _run_locks: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictio
 
 
 def channel_for(name: str) -> Channel:
-    return SimulatorChannel() if name == "simulator" else WhatsAppCloudChannel()
+    return get_channel(name)
 
 
 def persist_inbound(
@@ -87,9 +88,7 @@ def persist_inbound(
                 ~select(LineOverride.id).join(BillLine).where(BillLine.bill_id == Bill.id).exists(),
             ).order_by(Bill.created_at.desc()).limit(1).with_for_update())
         if bill is None:
-            transporter = session.scalar(select(Transporter).where(
-                func.ltrim(Transporter.phone, "+") == phone,
-            ).limit(1))
+            transporter = transporter_for_phone(session, phone)
             bill = Bill(source_phone=phone, received_via=channel,
                         transporter_id=transporter.id if transporter else None)
             session.add(bill)
@@ -117,7 +116,7 @@ def persist_inbound(
 
 
 def already_processed(msg: InboundMessage, channel: str) -> bool:
-    if channel != "whatsapp":
+    if channel not in ("whatsapp", "twilio"):
         return False
     with SessionLocal() as session:
         return session.scalar(select(InboundEvent.processed).where(
@@ -212,7 +211,7 @@ async def shutdown() -> None:
         await asyncio.gather(*_tasks, return_exceptions=True)
 
 
-async def recover() -> int:
+async def recover(attempts: int = 4, retry_delay: float = 1.0) -> int:
     """Re-queue inbound messages that were stored but not audited before a restart."""
     def pending():
         with SessionLocal() as session:
@@ -220,14 +219,19 @@ async def recover() -> int:
                 Message.channel, Message.phone, Message.bill_id, Message.wa_message_id,
             ).where(
                 Message.direction == Direction.IN, Message.status == "received",
-                Message.bill_id.is_not(None), Message.channel.in_(["simulator", "whatsapp"]),
+                Message.bill_id.is_not(None), Message.channel.in_(["simulator", "whatsapp", "twilio"]),
             ).order_by(Message.seq)).all()
 
-    try:
-        rows = await asyncio.to_thread(pending)
-    except Exception:
-        log.exception("Could not look for unprocessed inbound messages")
-        return 0
+    # A cold start can find a suspended database (Neon wakes in a few seconds): retry briefly.
+    for attempt in range(1, attempts + 1):
+        try:
+            rows = await asyncio.to_thread(pending)
+            break
+        except Exception:
+            log.exception("Could not look for unprocessed inbound messages (attempt %d)", attempt)
+            if attempt == attempts:
+                return 0
+            await asyncio.sleep(retry_delay * 2 ** (attempt - 1))
     loop = asyncio.get_running_loop()
     for channel, phone, bill_id, wa_id in rows:
         key = (channel, phone or "")

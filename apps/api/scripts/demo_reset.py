@@ -1,5 +1,8 @@
 """Reset the dev database to a clean, realistic demo state.
 
+The database is whatever DATABASE_URL points at (env var wins over .env), so a hosted DB can be
+seeded with: DATABASE_URL=<neon url> STORAGE_BACKEND=db uv run python scripts/demo_reset.py ...
+
     uv run python scripts/demo_reset.py [--online | --online-demos] [--live CASE_ID ...] [--yes]
 
 1. wipes transactional and master data (bills, evidence, messages, runs, approvals, transporters ...)
@@ -54,6 +57,7 @@ CHANNEL = "simulator"
 TRANSACTIONAL = (
     "line_override", "match", "extracted_field", "message", "approval", "evidence",
     "bill_line", "run_step", "inbound_event", "bill", "export_batch",
+    "stored_file",
 )
 MASTER = ("shipment", "rate_line", "rate_contract", "billed_history", "transporter")
 WIPED = TRANSACTIONAL + MASTER
@@ -268,7 +272,9 @@ def reset(
 ) -> tuple[list[Loaded], list[str]]:
     log("Wiping transactional data ...")
     tables = wipe()
-    log(f"  wiped: {', '.join(tables)}; removed {clear_uploads()} evidence folders")
+    # Local upload folders belong to the local dev DB; never delete them when seeding a remote one.
+    removed = clear_uploads() if db_info()[0] in LOCAL_HOSTS | {""} else 0
+    log(f"  wiped: {', '.join(tables)}; removed {removed} evidence folders")
     online_cases = {case_id for case_id, _ in plan if online or (online_demos and case_id in DEMO_CASES)}
     ages = spread(plan)
     loaded, failures = [], []
@@ -323,10 +329,17 @@ def main(argv: list[str] | None = None) -> int:
     host, database = db_info()
     plan = build_plan(args.live)
     print(f"Database: {database} on {host}")
+    print(f"Storage backend: {settings.storage_backend}")
     print("Will wipe: " + ", ".join(WIPED) + " and the stored evidence files "
-          f"({settings.upload_path}). Master data is re-seeded from master.json.")
+          f"({'in the database' if settings.storage_backend == 'db' else settings.upload_path}). "
+          "Master data is re-seeded from master.json.")
     if host not in LOCAL_HOSTS and not args.yes:
         print(f"Refusing: database host {host!r} is not local. Pass --yes to proceed.")
+        return 2
+    if host not in LOCAL_HOSTS and settings.storage_backend != "db":
+        print(f"Refusing: database host {host!r} is remote but STORAGE_BACKEND is "
+              f"{settings.storage_backend!r}; the files would stay on this PC. "
+              "Set STORAGE_BACKEND=db.")
         return 2
     online_count = sum(args.online or (args.online_demos and c in DEMO_CASES) for c, _ in plan)
     if online_count:

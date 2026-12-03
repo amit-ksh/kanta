@@ -16,6 +16,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -158,6 +159,19 @@ class BillLine(Base):
     bill: Mapped[Bill] = relationship(back_populates="lines")
 
 
+class StoredFile(Base):
+    """File bytes kept in Postgres when STORAGE_BACKEND=db (see app/storage.py)."""
+
+    __tablename__ = "stored_file"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    mime: Mapped[str | None] = mapped_column(String(100))
+    name: Mapped[str | None] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class Evidence(Base):
     __tablename__ = "evidence"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
@@ -215,6 +229,10 @@ class Message(Base):
     released_by: Mapped[str | None] = mapped_column(String(100))
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     wa_message_id: Mapped[str | None] = mapped_column(String(100), index=True)
+    # Meta delivery receipts: {"code": 131031, "title": "...", "message": "..."} on failure.
+    delivery_error: Mapped[dict | None] = mapped_column(JsonType)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

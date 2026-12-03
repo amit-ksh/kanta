@@ -18,6 +18,7 @@ from app.pipeline.runner import StepResult
 from app.pipeline.steps.evidence import clock_time, money, rule_evidence
 from app.public_link import make_token, public_url
 from app.schemas.audit import AuditLine, AuditMessage, AuditResult
+from app.senders import digits, sender_map
 from app.sie.calls import model_error
 from app.sie.client import sie
 
@@ -177,8 +178,11 @@ def pii_allowed(hit: str, allow: set[str]) -> bool:
 def guard(
     body: str, kind, lang, status: BillStatus, *, expected: str,
     foreign: list[str], sender: str, verdicts: list[Verdict], recipient_gstin: str = "",
-    allow: Iterable[str] = (),
+    allow: Iterable[str] = (), templated: bool = False,
 ) -> AuditMessage:
+    """Run policy + SIE guard + PII checks. `templated` marks a code-built message (no LLM free
+    text): a lone `Controversial` verdict on it is overridden, since the guard model rates plain
+    document requests as controversial. `Unsafe` and every other reason still block."""
     reasons = policy_reasons(body, status, expected, foreign=foreign, sender=sender,
                              verdicts=verdicts, recipient_gstin=recipient_gstin)
     allowed = {squash(item) for item in allow if squash(item)}
@@ -220,10 +224,24 @@ def guard(
             log.warning("SIE PII extraction unavailable")
             reasons.append("sie_pii_unavailable")
     reasons = list(dict.fromkeys(reasons))
+    override = None
+    if templated and reasons == ["guard_controversial"]:
+        reasons, override = [], "templated_request"
     return AuditMessage(
         lang=lang, body=body, kind=kind, guard_passed=not reasons, guard_reasons=reasons,
-        needs_review=reasons == ["guard_controversial"],
+        needs_review=reasons == ["guard_controversial"], guard_override=override,
     )
+
+
+GREETINGS = {"hello,", "नमस्ते,"}
+
+
+def is_templated(body: str, expected: str) -> bool:
+    """True when the body is the code-built template, optionally with a lone greeting line."""
+    lines = body.strip().splitlines()
+    if lines and lines[0].strip().lower() in GREETINGS:
+        lines = lines[1:]
+    return "\n".join(lines).strip() == expected.strip()
 
 
 CHARGE_LABELS = {
@@ -393,7 +411,7 @@ def approval_message(audit: AuditResult, foreign: list[str], sender: str) -> Aud
             body = f"Payment of {payable} for {bill} is approved."
     return guard(body, "summary", lang, BillStatus.APPROVED, expected=body, foreign=foreign,
                  sender=sender, verdicts=[line.verdict for line in audit.lines],
-                 allow=allowed_identifiers(audit))
+                 allow=allowed_identifiers(audit), templated=True)
 
 
 def reply_language(source_langs: list[str], preferred: str | None) -> str:
@@ -432,7 +450,8 @@ def run(ctx: dict) -> StepResult:
     sender = ctx["sender"]
     own_gstin = (
         transporter.gstin or "" if transporter and sender
-        and (transporter.phone or "").lstrip("+") == sender else ""
+        and (digits(transporter.phone) == digits(sender) or sender_map().get(digits(sender)) in {
+            transporter.code, transporter.id}) else ""
     )
     reply_lang = reply_language(ctx["source_langs"], transporter.preferred_lang if transporter else None)
     audit = AuditResult(
@@ -503,7 +522,8 @@ def run(ctx: dict) -> StepResult:
             bodies = ["\n".join(lines), *bodies[1:]]
     audit.messages = [
         guard(body, kind, reply_lang, BillStatus.DRAFT, expected=expected, foreign=foreign,
-              sender=sender, verdicts=verdicts, recipient_gstin=own_gstin, allow=allow)
+              sender=sender, verdicts=verdicts, recipient_gstin=own_gstin, allow=allow,
+              templated=is_templated(body, expected))
         for body, (kind, expected) in zip(bodies, drafts, strict=True)
     ]
     engine = f"llm:{model}" if model else "offline:template" if settings.offline else "code"

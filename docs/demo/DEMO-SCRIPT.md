@@ -1,6 +1,15 @@
-# Demo video — script and recording plan
+# Kanta demo video — script and recording plan
 
 Target length **3:30–4:00**. Screen recording at 1440×900 (console) + one phone-sized window (transporter page). Voice-over in English; Hindi appears on screen in the product itself.
+
+## Recorded draft (automated)
+An automated draft of this video is in `docs/demo/video/`:
+- `kanta-demo.mp4` — 1920x1080, H.264 + AAC, burned-in captions, Windows TTS voice (Zira), about 3:44
+- `kanta-demo-silent.mp4` — same cut, captions only, no voice
+- `kanta-demo.srt` — captions
+- `narration.md` — the final voice-over text per shot. **The voice can be re-recorded from `narration.md`** in your own voice; lay your take over `kanta-demo-silent.mp4` (the shots are timed to the narration lengths listed there).
+- `scripts/video/` — the Playwright recording and ffmpeg assembly scripts that produced it (`record.cjs`, `tts.ps1`, `build.cjs`, `finalize.cjs`).
+The draft follows an 8-shot story (landing, simulator, audit view, trace, demo-01 messy reference, demo-03 ask + demo-04 duplicate, transporter page, approve/export/dashboard/close); the shot table below is the longer plan.
 
 ## Hackathon checklist → where it is shown
 | Requirement | Shot |
@@ -31,7 +40,7 @@ Target length **3:30–4:00**. Screen recording at 1440×900 (console) + one pho
 | # | Time | Screen | Do | Say (voice-over) |
 |---|---|---|---|---|
 | 1 | 0:00–0:15 | Landing hero | Slow scroll to "Where freight bills leak money" | "India spends about 8 % of GDP on logistics. Around 5–6 % of freight invoices carry errors — and the proof for every extra charge lives in WhatsApp photos and Hindi voice notes nobody has time to check." |
-| 2 | 0:15–0:30 | Landing "From WhatsApp to approval" | Hover the 8 steps | "Freight Audit is an agent that sits on the shipper's WhatsApp. Transporters send bills the way they already do; the agent audits every line against the contract and replies in their language." |
+| 2 | 0:15–0:30 | Landing "From WhatsApp to approval" | Hover the 8 steps | "Kanta is an agent that sits on the shipper's WhatsApp. Transporters send bills the way they already do; the agent audits every line against the contract and replies in their language." |
 | 3 | 0:30–1:05 | Simulator | Drag in demo-02 bill PDF + POD photo + Hindi voice note from Shree Ram Roadlines → "Agent is waiting for more messages…" → run starts (cut the wait) | "Here a transporter bills ₹6,000 detention. The driver's Hindi voice note says the truck waited two days. Three formats, two languages — exactly how it arrives today." |
 | 4 | 1:05–1:45 | Audit view → Voice tab → Trace | Select the detention line: waveform jumps to the words, POD times highlighted; show HOLD ₹6,000 → ₹0 with the explanation; open the Hindi summary (✓ guard); click View trace: steps with SIE calls (Whisper, GLM-OCR, docling, GLiClass, bge-m3, reranker, Qwen, Qwen3Guard, pii-redact) | "The agent transcribes the voice note with Whisper, reads the POD photo with GLM-OCR, and the rules engine — not the LLM — compares gate-in and unload times: 18 hours, inside the 24-hour free time. So the ₹6,000 is held, with the evidence. Every step and every SIE call is in the trace." |
 | 5 | 1:45–2:05 | Inbox → demo-01 | Open the line, show confidence bar and matched rate line | "A blurry LR says 'Pune-Nsk 32ft'. The agent matches it to the Pune→Nashik 32-foot contract line with a confidence score — and below a threshold it says 'no match' instead of guessing." |

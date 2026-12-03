@@ -21,3 +21,8 @@ apps/api/data/
 .idea/
 .vscode/
 .agent-logs/
+
+# Cloudflare / OpenNext
+.open-next/
+.wrangler/
+.dev.vars

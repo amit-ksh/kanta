@@ -2,6 +2,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
 from pathlib import Path
 from time import perf_counter
 from typing import get_args
@@ -10,6 +11,7 @@ from openpyxl import load_workbook
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 
+from app import storage
 from app.config import settings
 from app.db import SessionLocal
 from app.llm.registry import complete_json_with_fallback
@@ -205,7 +207,7 @@ def parse_bill(text: str) -> BillExtract:
     return bill
 
 
-def parse_excel(path: Path) -> BillExtract:
+def parse_excel(path: Path | BytesIO) -> BillExtract:
     book = load_workbook(path, data_only=True, read_only=True)
     bill = BillExtract()
     aliases = {
@@ -248,11 +250,11 @@ def parse_excel(path: Path) -> BillExtract:
     return bill
 
 
-def read_offline(path: Path, source: str | None, row: Evidence) -> str:
+def read_offline(uri: str, source: str | None, row: Evidence) -> str:
     if (text := sidecar_text(source)) is not None:
         return text
-    if path.suffix.lower() == ".txt":
-        return path.read_text(encoding="utf-8-sig", errors="replace")
+    if Path(uri).suffix.lower() == ".txt":
+        return storage.read_text(uri)
     return row.text or ""
 
 
@@ -514,12 +516,11 @@ def run(ctx: dict) -> StepResult:
             row = session.get(Evidence, doc["id"])
             session.execute(delete(ExtractedField).where(ExtractedField.evidence_id == row.id))
             kind = doc["kind"]
-            path = Path(doc["path"])
             segments = voice = None
             if kind == "bill_excel":
                 used_excel = True
                 try:
-                    model = parse_excel(path)
+                    model = parse_excel(BytesIO(storage.read_bytes(doc["path"])))
                 except Exception as exc:
                     extraction_attempts[row.id] = [
                         {"engine": "code:openpyxl", "model": None, "error": model_error(exc)},
@@ -530,7 +531,7 @@ def run(ctx: dict) -> StepResult:
                 lang = "en"
             else:
                 if settings.offline:
-                    text = read_offline(path, sources[row.id], row)
+                    text = read_offline(doc["path"], sources[row.id], row)
                     declared_lang = None
                 else:
                     read = ctx["reads"].get(row.id, {"text": "", "segments": None, "lang": None})

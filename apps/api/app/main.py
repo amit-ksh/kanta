@@ -14,6 +14,7 @@ from app.routers import (
     runs,
     simulator,
     transporters,
+    twilio,
     whatsapp,
 )
 
@@ -29,12 +30,13 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Freight Audit Agent API", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", settings.public_web_url.rstrip("/")],
+        allow_origins=settings.cors_origin_list,
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["Content-Disposition"],
     )
     app.include_router(whatsapp.router)
+    app.include_router(twilio.router)
     app.include_router(simulator.router)
     app.include_router(bills.router)
     app.include_router(exports.router)

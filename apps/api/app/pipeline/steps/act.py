@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy import delete, func, select
 
-from app.channels import SimulatorChannel, WhatsAppCloudChannel
+from app.channels import get_channel
 from app.db import SessionLocal
 from app.enums import BillStatus, Direction
 from app.models import Bill, BillLine, Match, Message
@@ -21,7 +21,7 @@ def audit_status(current: BillStatus, open_questions: int) -> BillStatus:
     return current if current == target else transition(current, target)
 
 
-CHANNELS = {"simulator", "whatsapp"}
+CHANNELS = {"simulator", "whatsapp", "twilio"}
 RETRYABLE = {"draft", "delivery_failed"}
 
 
@@ -42,6 +42,8 @@ def queue_message(session, bill: Bill, draft: AuditMessage, key: str) -> str | N
         "passed": draft.guard_passed, "kind": draft.kind, "reasons": list(draft.guard_reasons),
         "needs_review": draft.needs_review,
     }
+    if draft.guard_override:
+        guard_result["guard_override"] = draft.guard_override
     matching = select(Message).where(
         Message.bill_id == bill.id, Message.direction == Direction.OUT, Message.body == draft.body,
     )
@@ -75,7 +77,7 @@ def dispatch(message_ids: list[str]) -> list[str]:
             if (not message or message.status not in RETRYABLE or message.channel not in CHANNELS
                     or not message.phone):
                 continue
-            channel = SimulatorChannel() if message.channel == "simulator" else WhatsAppCloudChannel()
+            channel = get_channel(message.channel)
             try:
                 message.wa_message_id = channel.send_text(
                     message.phone, message.body, message.lang, message_id=message.id,
@@ -86,6 +88,7 @@ def dispatch(message_ids: list[str]) -> list[str]:
             except Exception:
                 log.exception("Outbound delivery failed for message %s", message_id)
                 message.status = "delivery_failed"
+                message.delivery_error = {"code": None, "title": "send_failed"}
             else:
                 message.status = "sent"
             session.commit()
