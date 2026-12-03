@@ -1,10 +1,12 @@
 # Render Blueprint: API only. The web app is deployed to Cloudflare Workers (docs/deploy.md).
-# No real values live here; every secret is set in the Render dashboard (sync: false).
+# No secrets live here; secret values are set in the Render dashboard (sync: false).
+# WhatsApp / Twilio variables are optional: add them later in the dashboard if you connect a live channel.
 services:
   - type: web
     name: kanta-api
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -12,35 +14,25 @@ services:
     envVars:
       - key: STORAGE_BACKEND
         value: db
+      - key: PUBLIC_WEB_URL
+        value: https://kanta-web.amit-ksh.workers.dev
+      - key: CORS_ORIGINS
+        value: https://kanta-web.amit-ksh.workers.dev
       - key: DATABASE_URL
         sync: false
       - key: SIE_API_KEY
         sync: false
       - key: SIE_BASE_URL
         sync: false
+      - key: SIE_CHAT_MODEL
+        sync: false
+      - key: SIE_RERANK_MODEL
+        sync: false
+      - key: LLM_DECIDE_MODEL
+        sync: false
+      - key: LLM_REPLY_MODEL
+        sync: false
+      - key: OPENAI_COMPAT_BASE_URL
+        sync: false
       - key: PUBLIC_LINK_SECRET
-        sync: false
-      - key: PUBLIC_WEB_URL
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
-      - key: WA_PHONE_NUMBER_ID
-        sync: false
-      - key: WA_BUSINESS_ACCOUNT_ID
-        sync: false
-      - key: WA_ACCESS_TOKEN
-        sync: false
-      - key: WA_APP_SECRET
-        sync: false
-      - key: WA_VERIFY_TOKEN
-        sync: false
-      - key: WA_PROVIDER
-        sync: false
-      - key: TWILIO_ACCOUNT_SID
-        sync: false
-      - key: TWILIO_AUTH_TOKEN
-        sync: false
-      - key: TWILIO_WHATSAPP_FROM
-        sync: false
-      - key: TWILIO_WEBHOOK_URL
-        sync: false
+        generateValue: true
