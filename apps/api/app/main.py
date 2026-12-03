@@ -1,9 +1,9 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import ingest
+from app import auth, ingest
 from app.config import settings
 from app.routers import (
     bills,
@@ -27,7 +27,12 @@ async def lifespan(_app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Freight Audit Agent API", lifespan=lifespan)
+    auth.validate_config()
+    app = FastAPI(
+        title="Freight Audit Agent API", lifespan=lifespan, dependencies=[Depends(auth.auth_guard)],
+        # The schema is only public while auth is off (needed by `pnpm gen:api`).
+        **({} if not auth.auth_enabled() else {"docs_url": None, "redoc_url": None, "openapi_url": None}),
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -35,6 +40,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["Content-Disposition"],
     )
+    app.include_router(auth.router)
     app.include_router(whatsapp.router)
     app.include_router(twilio.router)
     app.include_router(simulator.router)

@@ -1,6 +1,7 @@
 import type { components, paths } from "@/lib/api-types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+/** Browser calls go through the same-origin proxy (src/app/backend), which adds the session token. */
+export const API_URL = "/backend";
 
 export type BillDetail = components["schemas"]["BillDetail"];
 export type BillListItem = components["schemas"]["BillListItem"];
@@ -17,9 +18,8 @@ export type PublicLine = components["schemas"]["PublicLine"];
 export type VerdictCounts = components["schemas"]["VerdictCounts"];
 
 type Bills = paths["/api/bills"]["get"]["responses"][200]["content"]["application/json"];
-type Approval = paths["/api/bills/{bill_id}/approve"]["post"]["requestBody"]["content"]["application/json"];
 type OverrideBody = paths["/api/bills/{bill_id}/lines/{line_no}"]["patch"]["requestBody"]["content"]["application/json"];
-type Override = Omit<OverrideBody, "by"> & { by?: string };
+type Override = Omit<OverrideBody, "by">;
 type Conversation = paths["/api/simulator/conversations/{phone}"]["get"]["responses"][200]["content"]["application/json"];
 type SimulatorPost = paths["/api/simulator/messages"]["post"];
 type SimulatorBody = SimulatorPost["requestBody"]["content"]["multipart/form-data"];
@@ -36,6 +36,11 @@ const billPath = (id: string) => `/api/bills/${encodeURIComponent(id)}`;
 
 async function fetchResponse(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, init);
+  if (res.status === 401 && typeof window !== "undefined") {
+    // Session expired: the proxy already dropped the cookie. Go back to login and return here.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- route handler, needs a full navigation
+    window.location.href = `/auth/expired?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  }
   if (!res.ok) {
     const body: { detail?: unknown } | null = await res.json().catch(() => null);
     throw new ApiError(res.status, typeof body?.detail === "string" ? body.detail : "");
@@ -53,9 +58,9 @@ export function listBills(signal?: AbortSignal, statuses?: BillListItem["status"
   return request<Bills>(statuses?.length ? `/api/bills?${params}` : "/api/bills", { signal });
 }
 
-export async function exportApproved(approver: string) {
+export async function exportApproved() {
   const response = await fetchResponse("/api/bills/export", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approver }),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
   });
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement("a");
@@ -66,8 +71,9 @@ export async function exportApproved(approver: string) {
 }
 export const getBill = (id: string, signal?: AbortSignal) => request<BillDetail>(billPath(id), { signal });
 export const submitApproval = (id: string) => request<BillDetail>(`${billPath(id)}/submit-approval`, { method: "POST" });
-export const approve = (id: string, body: Approval) => request<BillDetail>(`${billPath(id)}/approve`, {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+// The API records the logged-in user as approver; no name is sent.
+export const approve = (id: string) => request<BillDetail>(`${billPath(id)}/approve`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
 });
 export const overrideLine = (id: string, line: number, body: Override) =>
   request<BillDetail>(`${billPath(id)}/lines/${line}`, {
@@ -85,9 +91,9 @@ export function postMessage({ phone, text, file }: Omit<SimulatorBody, "file"> &
   return request<Accepted>("/api/simulator/messages", { method: "POST", body });
 }
 
-export const releaseMessage = (id: string, approver: string) => request<BillMessage>(
+export const releaseMessage = (id: string) => request<BillMessage>(
   `/api/messages/${encodeURIComponent(id)}/release`,
-  { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approver }) },
+  { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
 );
 
 export const getPublicBill = (token: string, signal?: AbortSignal) =>
@@ -109,8 +115,3 @@ export type RunOut = { run_id: string; bill_id?: string | null; bill_no?: string
 export const getRun = (runId: string, signal?: AbortSignal) => request<RunOut>(`/api/runs/${encodeURIComponent(runId)}`, { cache: "no-store", signal });
 export const eventsUrl = (runId: string) => `${API_URL}/api/runs/${encodeURIComponent(runId)}/events`;
 export const evidenceUrl = (id: string) => `${API_URL}/api/files/${encodeURIComponent(id)}`;
-
-export const getDashboard = (days: number) => request<components["schemas"]["DashboardOut"]>(`/api/dashboard?days=${days}`, { cache: "no-store" });
-export const getContracts = () => request<components["schemas"]["ContractOut"][]>("/api/contracts", { cache: "no-store" });
-export const getTransporters = (signal?: AbortSignal) => request<components["schemas"]["TransporterOut"][]>("/api/transporters", { cache: "no-store", signal });
-export const getTransporter = (id: string) => request<components["schemas"]["TransporterDetail"]>(`/api/transporters/${encodeURIComponent(id)}`, { cache: "no-store" });

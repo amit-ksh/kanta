@@ -13,7 +13,9 @@
     "simulator": "Simulator",
     "language": "Language",
     "dashboard": "Dashboard",
-    "primary": "Primary navigation"
+    "primary": "Primary navigation",
+    "signedInAs": "Signed in as",
+    "logout": "Log out"
   },
   "verdict": {
     "approve": "Approve",
@@ -235,7 +237,8 @@
     "empty": "Nothing waiting.",
     "approveTitle": "Approve payment",
     "approveBody": "Approve {amount} for {bill}?",
-    "kpiHeld": "Held (pending)"
+    "kpiHeld": "Held (pending)",
+    "signedApprover": "Recorded as {name}"
   },
   "trace": {
     "interrupted": "The trace connection was interrupted.",
@@ -647,5 +650,20 @@
     "offlineData": "offline data",
     "activityOffline": "{lines, plural, one {# line} other {# lines}} audited · offline data",
     "billCount": "{count, plural, one {# bill} other {# bills}}"
+  },
+  "login": {
+    "title": "Sign in",
+    "meta": "Console access",
+    "lede": "Sign in with the account your administrator gave you.",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "errors": {
+      "invalid": "Invalid username or password",
+      "rate": "Too many attempts. Wait a few minutes and try again.",
+      "unreachable": "Could not reach the server. Try again."
+    },
+    "noSignup": "Accounts are created by the administrator.",
+    "back": "Back to home"
   }
 }

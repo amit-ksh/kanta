@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/console/PageHeader";
 import { ReportMoney, ReportUnavailable } from "@/components/console/ReportParts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatINR } from "@/lib/format";
-import { getTransporters, isOffline } from "@/lib/api";
+import { isOffline } from "@/lib/api";
+import { getTransporters } from "@/lib/api-server";
 import type { HeldFields } from "@/lib/report-fields";
 
 export default async function TransportersPage() {

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { getTransporters, isOffline } from "@/lib/api";
+import { isOffline } from "@/lib/api";
+import { getTransporters } from "@/lib/api-server";
 import { PageHeader } from "@/components/console/PageHeader";
 import { WhatsAppSimulator } from "@/components/console/WhatsAppSimulator";
 

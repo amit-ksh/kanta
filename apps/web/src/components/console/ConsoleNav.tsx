@@ -29,7 +29,23 @@ function Brand() {
   );
 }
 
-export function ConsoleNav() {
+function SignOut({ user, compact = false }: { user?: { display_name: string }; compact?: boolean }) {
+  const t = useTranslations("nav");
+  if (!user) return null;
+  return (
+    <form method="post" action="/auth/logout" className={cn("flex min-w-0", compact ? "items-center gap-2" : "grid gap-2")}>
+      <span className="min-w-0">
+        {!compact && <span className="meta-label block !text-[#8a8a8a]">{t("signedInAs")}</span>}
+        <span className="block truncate text-[13px] text-white" title={user.display_name}>{user.display_name}</span>
+      </span>
+      <button type="submit" className="shrink-0 border border-[#3a3a3a] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-sidebar-accent">
+        {t("logout")}
+      </button>
+    </form>
+  );
+}
+
+export function ConsoleNav({ user }: { user?: { display_name: string } }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const mobileNav = useRef<HTMLElement>(null);
@@ -73,7 +89,8 @@ export function ConsoleNav() {
             );
           })}
         </nav>
-        <div className="px-5">
+        <div className="grid gap-4 px-5">
+          <SignOut user={user} />
           <LocaleToggle dark />
         </div>
       </aside>
@@ -84,7 +101,10 @@ export function ConsoleNav() {
           <div className="-mb-2">
             <Brand />
           </div>
-          <LocaleToggle dark />
+          <div className="flex items-center gap-3">
+            <SignOut user={user} compact />
+            <LocaleToggle dark />
+          </div>
         </div>
         <nav ref={mobileNav} aria-label={t("primary")} className="relative flex overflow-x-auto">
           {ITEMS.map((it, i) => {

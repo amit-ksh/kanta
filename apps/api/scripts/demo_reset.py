@@ -224,7 +224,7 @@ def move_status(bill_id: str, target: str | None) -> None:
             bills.submit_approval(bill_id, session)
         elif target == "APPROVED":
             bills.submit_approval(bill_id, session)
-            bills.approve(bill_id, bills.ApprovalRequest(approver=APPROVER), session)
+            bills.approve_bill(bill_id, APPROVER, session)
 
 
 def bill_row(bill_id: str) -> dict:

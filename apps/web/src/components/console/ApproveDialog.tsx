@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Money } from "@/components/audit";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { useSessionUser } from "@/components/session";
 import { useApprove, useBill } from "@/hooks/use-bills";
 import { DataProblem, DataSkeleton } from "./QueryState";
 
@@ -14,7 +13,7 @@ export function ApproveDialog({ id, onClose }: { id: string; onClose: () => void
   const query = useBill(id);
   const { data: bill } = query;
   const mutation = useApprove();
-  const [approver, setApprover] = useState("");
+  const user = useSessionUser();
   const canApprove = bill?.status === "PENDING_APPROVAL" && !bill.open_questions && !!bill.lines?.length && !query.isError && !query.isFetching;
 
   return (
@@ -31,23 +30,20 @@ export function ApproveDialog({ id, onClose }: { id: string; onClose: () => void
         {bill && <Money value={Number(bill.total_payable)} decimals className="bg-card p-4 text-xl font-semibold" />}
         <form className="grid gap-4" onSubmit={async (event) => {
           event.preventDefault();
-          if (!canApprove || mutation.isPending || !approver.trim()) return;
+          if (!canApprove || mutation.isPending) return;
           try {
-            await mutation.mutateAsync({ id, approver: approver.trim() });
+            await mutation.mutateAsync({ id, });
             onClose();
           } catch {
             // Keep the form open for retry.
           }
         }}>
-          <label className="grid gap-1 text-sm">
-            {t("approvals.approver")}
-            <Input autoComplete="name" required maxLength={100} value={approver} onChange={(event) => setApprover(event.target.value)} />
-          </label>
+          {user && <p className="text-sm text-muted-foreground">{t("approvals.signedApprover", { name: user.display_name })}</p>}
           {bill && !canApprove && !query.isError && !query.isFetching && <p className="text-sm text-muted-foreground">{t("approvals.unavailable")}</p>}
           {mutation.isError && <p role="alert" className="text-sm text-destructive">{t("approvals.approveError")}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={mutation.isPending} onClick={onClose}>{t("common.cancel")}</Button>
-            <Button arrow type="submit" disabled={!canApprove || !approver.trim() || mutation.isPending}>
+            <Button arrow type="submit" disabled={!canApprove || mutation.isPending}>
               {t(mutation.isPending ? "common.saving" : "approvals.confirmApprove")}
             </Button>
           </DialogFooter>

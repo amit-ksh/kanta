@@ -11,6 +11,10 @@
 	"images": {
 		"binding": "IMAGES"
 	},
+	"vars": {
+		// Real API origin, read server-side by the /backend proxy and /auth/login. Not a secret.
+		"API_URL": "https://kanta-api.onrender.com"
+	},
 	"observability": {
 		"enabled": true
 	}

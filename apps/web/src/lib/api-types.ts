@@ -389,7 +389,7 @@ export interface components {
         /** ApprovalRequest */
         ApprovalRequest: {
             /** Approver */
-            approver: string;
+            approver?: string | null;
         };
         /** Attachment */
         Attachment: {
@@ -825,7 +825,7 @@ export interface components {
              * By
              * @default Controller
              */
-            by: string;
+            by?: string | null;
         };
         /**
          * MatchBand
@@ -1060,7 +1060,7 @@ export interface components {
         /** ReleaseRequest */
         ReleaseRequest: {
             /** Approver */
-            approver: string;
+            approver?: string | null;
         };
         /** SavingsRule */
         SavingsRule: {

@@ -4,11 +4,12 @@ import csv
 from datetime import datetime
 from io import StringIO
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import actor_name
 from app.db import get_session
 from app.enums import BillStatus
 from app.models import Approval, Bill, ExportBatch, Transporter
@@ -46,7 +47,7 @@ def csv_text(value: str | None) -> str:
 
 
 @router.post("/bills/export", response_class=CsvResponse)
-def export_bills(request: ApprovalRequest, session: Session = Depends(get_session)):
+def export_bills(body: ApprovalRequest, request: Request, session: Session = Depends(get_session)):
     bills = session.scalars(
         select(Bill).where(Bill.status == BillStatus.APPROVED).order_by(Bill.id).with_for_update()
     ).all()
@@ -73,7 +74,7 @@ def export_bills(request: ApprovalRequest, session: Session = Depends(get_sessio
         ])
         set_status(bill, BillStatus.PAID_EXPORTED)
 
-    batch = ExportBatch(by=request.approver.strip(), bill_ids=[bill.id for bill in bills],
+    batch = ExportBatch(by=actor_name(request, body.approver), bill_ids=[bill.id for bill in bills],
                         csv=buffer.getvalue())
     session.add(batch)
     session.commit()

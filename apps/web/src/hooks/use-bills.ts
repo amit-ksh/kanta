@@ -49,13 +49,13 @@ function useBillMutation<T>(mutationFn: (input: T) => Promise<BillDetail>) {
 export function useReleaseMessage() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, approver }: { id: string; approver: string }) => releaseMessage(id, approver),
+    mutationFn: ({ id }: { id: string }) => releaseMessage(id),
     onSuccess: () => client.invalidateQueries({ queryKey: ["bill"] }),
   });
 }
 
 export const useSubmitApproval = () => useBillMutation(submitApproval);
-export const useApprove = () => useBillMutation(({ id, approver }: { id: string; approver: string }) => approve(id, { approver }));
+export const useApprove = () => useBillMutation(({ id }: { id: string }) => approve(id));
 export const useOverrideLine = () => useBillMutation(
   ({ id, line, patch }: { id: string; line: number; patch: Parameters<typeof overrideLine>[2] }) => overrideLine(id, line, patch),
 );

@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/console/PageHeader";
 import { AuditLink, MoneyTile, ReportMoney, ReportUnavailable, VerdictMix } from "@/components/console/ReportParts";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError, getTransporter, isOffline } from "@/lib/api";
+import { ApiError, isOffline } from "@/lib/api";
+import { getTransporter } from "@/lib/api-server";
 import type { HeldFields } from "@/lib/report-fields";
 
 export default async function TransporterDetailPage({ params }: { params: Promise<{ id: string }> }) {

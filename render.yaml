@@ -36,3 +36,9 @@ services:
         sync: false
       - key: PUBLIC_LINK_SECRET
         sync: false
+      # Login wall. AUTH_USERS: ";"-separated entries from apps/api/scripts/make_user.py (docs/deploy.md).
+      # The API refuses to start if AUTH_USERS is set and AUTH_SECRET is empty.
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_USERS
+        sync: false

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { MetaLabel } from "@/components/audit";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { useSessionUser } from "@/components/session";
 import { useReleaseMessage } from "@/hooks/use-bills";
 import type { BillMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -17,8 +17,9 @@ const tone: Record<string, string> = {
 
 function ReleaseDialog({ message, onClose }: { message: BillMessage; onClose: () => void }) {
   const t = useTranslations("audit");
+  const tApprovals = useTranslations("approvals");
   const release = useReleaseMessage();
-  const [approver, setApprover] = useState("");
+  const user = useSessionUser();
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !release.isPending) onClose(); }}>
       <DialogContent>
@@ -31,22 +32,19 @@ function ReleaseDialog({ message, onClose }: { message: BillMessage; onClose: ()
         </p>
         <form className="grid gap-4" onSubmit={async (event) => {
           event.preventDefault();
-          if (!approver.trim() || release.isPending) return;
+          if (release.isPending) return;
           try {
-            await release.mutateAsync({ id: message.id, approver: approver.trim() });
+            await release.mutateAsync({ id: message.id });
             onClose();
           } catch {
             // Keep the dialog open for retry.
           }
         }}>
-          <label className="grid gap-1 text-sm">
-            {t("releaseApprover")}
-            <Input autoComplete="name" required maxLength={100} value={approver} onChange={(event) => setApprover(event.target.value)} />
-          </label>
+          {user && <p className="text-sm text-muted-foreground">{tApprovals("signedApprover", { name: user.display_name })}</p>}
           {release.isError && <p role="alert" className="text-sm text-destructive">{t("releaseError")}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={release.isPending} onClick={onClose}>{t("cancel")}</Button>
-            <Button arrow type="submit" disabled={!approver.trim() || release.isPending}>
+            <Button arrow type="submit" disabled={release.isPending}>
               {t(release.isPending ? "releasing" : "releaseConfirm")}
             </Button>
           </DialogFooter>

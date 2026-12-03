@@ -4,6 +4,7 @@ import { setLocale } from "@/app/actions";
 import { KantaLogo, KantaMark } from "@/components/brand/KantaMark";
 import proof from "@/lib/eval-proof.json";
 import { getModels } from "@/lib/models";
+import { sessionToken } from "@/lib/session";
 import { DEMO_HREF } from "@/lib/site";
 import "./landing.css";
 
@@ -24,6 +25,7 @@ export default async function Landing() {
     getTranslations("landing"), getTranslations("brand"), getLocale(), getModels(),
   ]);
   const nav = await getTranslations("nav");
+  const consoleHref = (await sessionToken()) ? "/dashboard" : "/login?next=/dashboard";
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const evaluation = [
     { label: t("baseline"), value: t("ratio", proof.baseline) },
@@ -45,7 +47,7 @@ export default async function Landing() {
               <button lang="en" aria-pressed={locale === "en"} formAction={setLocale.bind(null, "en")}>EN</button>
               <button lang="hi" aria-pressed={locale === "hi"} formAction={setLocale.bind(null, "hi")}>हिंदी</button>
             </form>
-            <a className="landing-btn landing-secondary landing-console" href="/dashboard">{t("nav.console")} <span aria-hidden="true">↗</span></a>
+            <a className="landing-btn landing-secondary landing-console" href={consoleHref}>{t("nav.console")} <span aria-hidden="true">↗</span></a>
             <a className="landing-btn landing-primary" href={DEMO_HREF}>{demo}</a>
           </div>
         </div>
@@ -59,7 +61,7 @@ export default async function Landing() {
             <p className="landing-pitch">{t("pitch")}</p>
             <div className="landing-actions">
               <a className="landing-btn landing-primary" href={DEMO_HREF}>{demo}</a>
-              <a className="landing-btn landing-secondary" href="/dashboard">{t("nav.console")} <span aria-hidden="true">↗</span></a>
+              <a className="landing-btn landing-secondary" href={consoleHref}>{t("nav.console")} <span aria-hidden="true">↗</span></a>
             </div>
             <p className="landing-audience">{t("audience")}</p>
           </div>
@@ -236,7 +238,7 @@ export default async function Landing() {
             <p>{t("ctaDescription")}</p>
             <div className="landing-actions">
               <a className="landing-btn landing-primary" href={DEMO_HREF}>{demo}</a>
-              <a className="landing-btn landing-secondary-dark" href="/dashboard">{t("nav.console")} <span aria-hidden="true">↗</span></a>
+              <a className="landing-btn landing-secondary-dark" href={consoleHref}>{t("nav.console")} <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </section>
@@ -247,7 +249,7 @@ export default async function Landing() {
           <KantaLogo tone="dark" />
           <nav aria-label={t("footerLinks")}>
             {links.map((key) => <a key={key} href={anchors[key]}>{t(`nav.${key}`)}</a>)}
-            <a href="/dashboard">{t("nav.console")}</a>
+            <a href={consoleHref}>{t("nav.console")}</a>
           </nav>
           <p>{brand("tagline")}</p>
           <small>{t("copyright")}</small>

@@ -16,6 +16,13 @@
 - [WhatsApp Cloud API setup](docs/whatsapp-setup.md)
 - [Design system (open in browser)](design/design-system.html) · [UI rules](design/UI-RULES.md) · [Tokens](design/theme.css)
 
+## Login
+
+No signup: accounts come only from the `AUTH_USERS` env var on the API (`;`-separated `username:password_hash:Display Name`),
+signed sessions use `AUTH_SECRET`. Create an entry with `cd apps/api && uv run python scripts/make_user.py <username> "<Display Name>"`.
+With `AUTH_USERS` empty the API starts with auth disabled and a warning (local dev, tests). The web app proxies the API
+(`/backend/*`) and keeps the token in an HttpOnly cookie. Public: landing, `/t/*`, `/health`, `/api/meta/*`, `/api/public/bills/*`, `/webhooks/*`. See [deploy](docs/deploy.md).
+
 ## Demo reset
 
 One command gives a clean, realistic console for recording (dev DB, offline, free):

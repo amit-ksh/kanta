@@ -1,4 +1,4 @@
-import { API_URL } from "@/lib/api";
+import { serverApiUrl } from "@/lib/session";
 
 export type ModelUse = { capability: string; model: string; role: "primary" | "fallback"; used?: boolean };
 
@@ -22,7 +22,7 @@ export const fallbackModels: ModelUse[] = [
 
 export async function getModels(): Promise<{ models: ModelUse[]; live: boolean }> {
   try {
-    const res = await fetch(`${API_URL}/api/meta/models`, { cache: "no-store", signal: AbortSignal.timeout(1500) });
+    const res = await fetch(`${serverApiUrl()}/api/meta/models`, { cache: "no-store", signal: AbortSignal.timeout(1500) });
     if (!res.ok) throw new Error(String(res.status));
     const data: unknown = await res.json();
     const rows = (Array.isArray(data) ? data : []).filter((row): row is ModelUse =>

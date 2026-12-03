@@ -4,13 +4,14 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import storage
+from app.auth import actor_name
 from app.db import get_session
 from app.enums import BillStatus, Direction, Verdict
 from app.line_title import line_titles
@@ -136,14 +137,15 @@ class BillDetail(AuditResult):
 
 
 class ApprovalRequest(BaseModel):
-    approver: str = Field(min_length=1, max_length=100, pattern=r"\S")
+    # Ignored when a login session exists (the session's display name is recorded instead).
+    approver: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"\S")
 
 
 class LinePatch(BaseModel):
     verdict: Verdict
     payable_amount: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)] | None
     note: str = Field(min_length=1, max_length=2000, pattern=r"\S")
-    by: str = Field(default="Controller", min_length=1, max_length=100, pattern=r"\S")
+    by: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"\S")
 
 
 def get_row(session: Session, bill_id: str, *, lock: bool = False) -> Bill:
@@ -356,13 +358,17 @@ def submit_approval(bill_id: str, session: Session = Depends(get_session)):
 
 
 @router.post("/{bill_id}/approve", response_model=BillDetail)
-def approve(bill_id: str, request: ApprovalRequest, session: Session = Depends(get_session)):
+def approve(bill_id: str, body: ApprovalRequest, request: Request, session: Session = Depends(get_session)):
+    return approve_bill(bill_id, actor_name(request, body.approver), session)
+
+
+def approve_bill(bill_id: str, approver: str, session: Session) -> BillDetail:
     bill = get_row(session, bill_id, lock=True)
     result = require_current_audit(session, bill)
     if result.open_questions:
         raise HTTPException(409, "Resolve open questions before approving")
     set_status(bill, BillStatus.APPROVED)
-    session.add(Approval(bill_id=bill.id, approver=request.approver.strip(), amount=result.total_payable))
+    session.add(Approval(bill_id=bill.id, approver=approver, amount=result.total_payable))
     session.flush()
     draft = approval_message(result, foreign_identifiers(session, bill.transporter_id), bill.source_phone or "")
     result.messages.append(draft)
@@ -376,7 +382,7 @@ def approve(bill_id: str, request: ApprovalRequest, session: Session = Depends(g
 
 
 @router.patch("/{bill_id}/lines/{line_no}", response_model=BillDetail)
-def patch_line(bill_id: str, line_no: int, patch: LinePatch, session: Session = Depends(get_session)):
+def patch_line(bill_id: str, line_no: int, patch: LinePatch, request: Request, session: Session = Depends(get_session)):
     bill = get_row(session, bill_id, lock=True)
     if bill.status not in {BillStatus.AUDITED, BillStatus.WAITING_ON_TRANSPORTER, BillStatus.PENDING_APPROVAL}:
         raise HTTPException(409, "This bill is locked for line changes")
@@ -401,7 +407,7 @@ def patch_line(bill_id: str, line_no: int, patch: LinePatch, session: Session = 
     line.transporter_reason = line.reason_hi if result.reply_lang == "hi" else line.reason_en
     after = line.model_dump(mode="json", include={"verdict", "payable_amount", "explanation"})
     session.add(LineOverride(bill_line_id=row.id, before=before, after=after,
-                             note=line.explanation, by=patch.by.strip()))
+                             note=line.explanation, by=actor_name(request, patch.by, 'Controller')))
     recalculate(result)
     target = BillStatus.WAITING_ON_TRANSPORTER if result.open_questions else BillStatus.AUDITED
     if bill.status != target:

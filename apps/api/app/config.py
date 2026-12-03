@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     public_link_secret: str = "dev-only-public-link-secret-change-me"
     inbound_quiet_seconds: float = Field(default=15, ge=0)
     public_upload_max_bytes: int = 15 * 1024 * 1024
+    # Login wall. AUTH_USERS: ";"-separated "username:scrypt$N$r$p$salt$hash:Display Name" (see
+    # scripts/make_user.py). Empty = auth disabled (local dev). AUTH_SECRET signs session tokens.
+    auth_users: str = ""
+    auth_secret: str = ""
+    auth_session_hours: float = Field(default=12, gt=0)
+    auth_token_version: int = 1
     # Our own company, allowed to appear in outgoing messages (optional).
     company_name: str = ""
     company_gstin: str = ""
